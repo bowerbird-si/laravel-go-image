@@ -6,14 +6,19 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-14
+
+Requires `go.laravel.com` v0.3.0 (adapter only; core package has no framework dependency).
+
 ### Added
 
-- Pure-Go raster reading, resizing, compositing, drawing, animation, and encoding, with Laravel for Go configuration and HTTP responses.
-- Input and transform budgets for untrusted images, standard-library JPEG, PNG, and GIF support, and pure-Go WebP, BMP, and TIFF codecs.
-- GIF animation round trips and first-frame decoding for animated WebP. JPEG, PNG, and WebP carry ICC profiles through as opaque bytes.
+- Framework-free pure-Go raster image core (`package image`) supporting JPEG, PNG, GIF (animated), WebP (lossy VP8 and lossless VP8L), BMP, and TIFF with zero cgo and `GOARCH=386` support.
+- Pre-decode container, header, dimension, pixel, frame, metadata, and transform/drawing work budgets, explicit SVG rejection (`ErrSVG`), and bounded recognition for AVIF, HEIC, and JPEG 2000 (`ErrUnsupported`).
+- Laravel for Go v0.3.0 adapter (`laravelimage`) with `IMAGE_*` startup configuration, context helpers, symlink-safe `ReadUpload`, and HTTP image responses with `X-Content-Type-Options: nosniff`.
+- Full parity matrix against `intervention/image-laravel` 4.1.1 and Intervention Image v3 (90 covered, 49 reviewed divergences, 0 planned) backed by 60 shared PHP-generated fixtures.
 
 ### PHP differences
 
 - A fixed straight-alpha RGBA8 engine with typed inputs, explicit output paths, and bounded drawing methods that return errors.
-- Trim across all frames, half-open rectangles, and uncompressed TIFF output with 72 DPI tags.
+- Trim across all frames, float64 clamped sharpening, half-open rectangles, and uncompressed TIFF output with 72 DPI tags.
 - See [Differences from PHP](docs/migrating-from-php.md#deliberate-differences-from-php) for migration details.
