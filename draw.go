@@ -4,6 +4,7 @@ import (
 	stdimage "image"
 	"image/color"
 	"math"
+	"math/bits"
 	"slices"
 )
 
@@ -64,10 +65,31 @@ func boxWork(box stdimage.Rectangle) uint64 {
 }
 
 func (i *Image) clippedStrokeWork(a, b floatPoint, width int) uint64 {
+	if width <= 0 {
+		return 0
+	}
+	dx, dy := b.x-a.x, b.y-a.y
+	r := float64(width) / 2
+	box := i.paintBounds(min(a.x, b.x)-r, min(a.y, b.y)-r, max(a.x, b.x)+r, max(a.y, b.y)+r)
+	if box.Empty() {
+		return 0
+	}
 	var work uint64
-	i.strokeRows(a, b, width, func(_, left, right int) {
-		work = saturatingAdd64(work, uint64(right-left))
-	})
+	for y := box.Min.Y; y < box.Max.Y; y++ {
+		left, right := box.Min.X, box.Max.X
+		if dy != 0 {
+			t0, t1 := (float64(y)-a.y-r)/dy, (float64(y)-a.y+r)/dy
+			lo, hi := max(0, min(t0, t1)), min(1, max(t0, t1))
+			x0, x1 := a.x+lo*dx, a.x+hi*dx
+			row := i.paintBounds(min(x0, x1)-r, float64(y), max(x0, x1)+r, float64(y))
+			left, right = max(left, row.Min.X), min(right, row.Max.X)
+		}
+		if right > left {
+			work = saturatingAdd64(work, uint64(right-left))
+		} else {
+			work = saturatingAdd64(work, 1)
+		}
+	}
 	return work
 }
 
@@ -203,8 +225,10 @@ func (i *Image) DrawPolygon(points []Point, fill, borderColor Color, borderWidth
 		return nil
 	}
 	budget := i.drawWorkBudget()
-	work := saturatingMul64(uint64(i.Height()), uint64(len(points)))
+	var work uint64
 	if fill.A != 0 {
+		sortFactor := uint64(max(1, bits.Len(uint(len(points)))))
+		work = saturatingMul64(uint64(i.Height()), saturatingMul64(uint64(len(points)), sortFactor))
 		left, right, top, bottom := points[0].X, points[0].X, points[0].Y, points[0].Y
 		for _, p := range points[1:] {
 			left, right = min(left, p.X), max(right, p.X)
@@ -212,6 +236,9 @@ func (i *Image) DrawPolygon(points []Point, fill, borderColor Color, borderWidth
 		}
 		box := i.paintBounds(float64(left), float64(top), float64(right), float64(bottom))
 		work = saturatingAdd64(work, boxWork(box))
+	}
+	if outline {
+		work = saturatingAdd64(work, saturatingMul64(uint64(i.Width()), uint64(i.Height())))
 	}
 	if work > budget {
 		return ErrLimitExceeded
@@ -284,8 +311,11 @@ func (i *Image) DrawBezier(points []Point, c Color, width int) error {
 	steps := int(max(1, min(1024, math.Ceil(distance))))
 	var polyline [1025]floatPoint
 	polyline[0] = control[0]
-	var work uint64
 	budget := i.drawWorkBudget()
+	work := saturatingMul64(uint64(i.Width()), uint64(i.Height()))
+	if work > budget {
+		return ErrLimitExceeded
+	}
 	for step := 1; step <= steps; step++ {
 		t := float64(step) / float64(steps)
 		p := control

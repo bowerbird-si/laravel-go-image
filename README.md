@@ -47,7 +47,7 @@ Follows [intervention/image-laravel](https://github.com/Intervention/image-larav
 
 | Parity level | Abilities | Covered | Diverged | Planned | PHP fixtures | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
-| full | 139 | 91 | 48 | 0 | 60 | 2026-12-14 |
+| full | 139 | 90 | 49 | 0 | 60 | 2026-12-14 |
 
 Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/laravel-go-image/blob/main/parity.toml), with the tests that cover it or the reason it differs.
 <!-- /kit:parity -->
@@ -79,11 +79,14 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
   pixels per axis. The pinned PHP GD oracle rejects TIFF output. JPEG, PNG, GIF, WebP, and BMP
   omit DPI metadata.
 - `Trim` uses RGBA channel tolerance across all frames and retains a source pixel on uniform
-  images. `DrawRectangle` paints exactly `[x, x+w) × [y, y+h)`, excluding the far edge PHP GD
+  images (whereas PHP GD rejects animated trims and returns a transparent 1x1 canvas on uniform
+  images). `DrawRectangle` paints exactly `[x, x+w) × [y, y+h)`, excluding the far edge PHP GD
   includes. Drawing shapes and strokes can return `image.ErrLimitExceeded` before painting.
-- Oblique `Rotate` uses nearest-neighbor sampling on the full geometric bounding box. `Blur` is
-  capped at 32 passes. `Place` alpha-composites partial opacity without an opaque intermediate
-  layer. `ParseColor` accepts 3/4/6/8-digit hex strings and `transparent`.
+- `Sharpen` uses `float64` 3x3 convolution with amount clamped to `0..100` (PHP GD uses `float32`
+  convolution and unclamped amounts). Oblique `Rotate` uses nearest-neighbor sampling on the full
+  geometric bounding box. `Blur` is capped at 32 passes. `Place` alpha-composites partial opacity
+  without an opaque intermediate layer. `ParseColor` accepts 3/4/6/8-digit hex strings and
+  `transparent`.
 - `Image.String` reports dimensions, frame count, and source format. Encoders construct
   `*EncodedImage` and expose its payload via `Bytes` and `String`. Wrap `Bytes()` in
   `bytes.NewReader` for an `io.Reader`. Use `Manager.ReadPath` to read a local file before

@@ -350,7 +350,7 @@ func TestDrawingLimitsAreAtomic(t *testing.T) {
 			func(i *Image) error { return i.DrawPolygon(polygon, ColorBlack, ColorTransparent, 0) },
 		},
 		{
-			// Four 16-pixel stroke boxes and 4*4 crossing checks consume 80 work.
+			// Four 16-pixel stroke boxes plus 16-pixel applyStroke pass consume 80 work.
 			"polygon outline work", 40,
 			func(i *Image) error { return i.DrawPolygon(box, ColorTransparent, ColorBlack, 20) },
 			func(i *Image) error {
@@ -358,10 +358,18 @@ func TestDrawingLimitsAreAtomic(t *testing.T) {
 			},
 		},
 		{
-			// Four 16-pixel segments consume 64 work. A fifth segment exceeds the budget.
-			"Bezier wide stroke work", 32,
+			// 16-pixel applyStroke pass plus four 16-pixel segments consume 80 work.
+			// With maxPixels=40 (budget=80 across 2 frames), 4 segments fit and 5 exceed.
+			"Bezier wide stroke work", 40,
 			func(i *Image) error { return i.DrawBezier([]Point{{0, 0}, {2, 0}, {4, 0}}, ColorBlack, 20) },
 			func(i *Image) error { return i.DrawBezier([]Point{{0, 0}, {2, 0}, {5, 0}}, ColorBlack, 20) },
+		},
+		{
+			// Three 16-pixel segments consume 48 work (fitting budget 64 on their own),
+			// while adding the 16-pixel applyStroke mask pass hits 64 (at limit) and 4 segments (80) fail.
+			"Bezier mask application pushes over budget", 32,
+			func(i *Image) error { return i.DrawBezier([]Point{{0, 0}, {1, 0}, {3, 0}}, ColorBlack, 20) },
+			func(i *Image) error { return i.DrawBezier([]Point{{0, 0}, {2, 0}, {4, 0}}, ColorBlack, 20) },
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

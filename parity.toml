@@ -261,7 +261,7 @@ id = "options.metadata-strip"
 upstream = "Config::$strip metadata behavior"
 status = "diverged"
 core = true
-reason = "Encoders omit EXIF, XMP, and DPI metadata; JPEG, PNG, and WebP may retain ICC profiles when Strip is false."
+reason = "Encoders omit EXIF and XMP metadata; JPEG, PNG, GIF, WebP, and BMP omit DPI while TIFF emits fixed 72 DPI tags; JPEG, PNG, and WebP may retain ICC profiles when Strip is false."
 tests = ["image_test.go::TestEXIFOrientationAndStrip", "image_test.go::TestICCPreservation"]
 
 [[ability]]
@@ -507,8 +507,9 @@ tests = ["extended_test.go::TestFiltersAndCanvas"]
 [[ability]]
 id = "image.sharpen"
 upstream = "Image::sharpen"
-status = "covered"
+status = "diverged"
 core = false
+reason = "Uses float64 3x3 sharpening convolution with amount clamped to 0..100; PHP GD uses float32 convolution and unclamped amounts."
 tests = ["extended_test.go::TestFiltersAndCanvas"]
 
 [[ability]]
