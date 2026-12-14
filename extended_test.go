@@ -7,6 +7,8 @@ import (
 	"image/color"
 	"image/gif"
 	"math"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -287,5 +289,24 @@ func TestEncodingAliases(t *testing.T) {
 		if _, err := encode(); !errors.Is(err, ErrUnsupported) {
 			t.Errorf("unsupported encoding: %v", err)
 		}
+	}
+}
+
+func TestEncodedSave(t *testing.T) {
+	img := makeImage(t, 3, 2).Fill(ColorBlack)
+	encoded, err := img.ToPNG()
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "image.png")
+	if err := encoded.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(data, encoded.Bytes()) {
+		t.Fatal("saved file differs from the encoded bytes")
 	}
 }

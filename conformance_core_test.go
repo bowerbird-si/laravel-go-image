@@ -2,6 +2,7 @@ package image
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"math"
 	"os"
@@ -132,8 +133,16 @@ func checkCoreCase(t *testing.T, c imageCase, want imageFacts) {
 	}
 	var encoded *EncodedImage
 	switch c.Format {
-	case "":
+	case "", "png":
 		encoded, err = img.ToPNG()
+	case "jpeg":
+		encoded, err = img.ToJPEG(c.Quality)
+	case "gif":
+		encoded, err = img.ToGIF()
+	case "webp":
+		encoded, err = img.ToWebP(c.Quality)
+	case "bmp":
+		encoded, err = img.ToBMP()
 	case "auto":
 		encoded, err = img.EncodeAuto(c.Quality)
 	default:
@@ -199,6 +208,9 @@ func checkCoreCase(t *testing.T, c imageCase, want imageFacts) {
 		payload, ok := strings.CutPrefix(uri, want.URIPrefix)
 		if !ok || want.ByteSize <= 0 || encoded.Size() != len(encoded.Bytes()) {
 			t.Fatalf("incorrect encoded URI or size")
+		}
+		if data, err := base64.StdEncoding.DecodeString(payload); err != nil || !bytes.Equal(data, encoded.Bytes()) {
+			t.Fatalf("incorrect encoded URI payload: %v", err)
 		}
 		for _, read := range []func() (*Image, error){
 			func() (*Image, error) { return m.ReadDataURI(uri) },

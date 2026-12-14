@@ -1,7 +1,7 @@
 # laravel-go-image
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-go-image/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-go-image/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://github.com/bowerbird-si/laravel-go-image/blob/main/docs/index.md) [![PHP parity: partial](https://img.shields.io/badge/parity-partial%20%C2%B7%2060%20fixtures-yellow?style=flat&logo=php)](#php-parity) [![Go 1.27](https://img.shields.io/badge/Go-1.27-blue?style=flat&logo=go)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-go-image/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-go-image/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://github.com/bowerbird-si/laravel-go-image/blob/main/docs/index.md) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%2060%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![Go 1.27](https://img.shields.io/badge/Go-1.27-blue?style=flat&logo=go)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
 <!-- /kit:badges -->
 
 Go port of [`intervention/image-laravel`](https://github.com/Intervention/image-laravel): image manipulation, resizing, encoding and Laravel integration. Community package, not affiliated with Laravel.
@@ -42,14 +42,35 @@ Follows [intervention/image-laravel](https://github.com/Intervention/image-larav
 
 | Parity level | Abilities | Covered | Diverged | Planned | PHP fixtures | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
-| partial | 139 | 0 | 0 | 139 | 60 | 2026-12-14 |
+| full | 139 | 95 | 44 | 0 | 60 | 2026-12-14 |
 
 Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/laravel-go-image/blob/main/parity.toml), with the tests that cover it or the reason it differs.
 <!-- /kit:parity -->
 
 ## Differences from PHP
 
-None yet. Every deliberate difference is listed here, with its reason.
+- Register the adapter in `laravel.Options.Packages`. Typed options and `IMAGE_*` environment
+  variables take the place of PHP's vendor publishing and legacy `config/image.php` fallback.
+  One service per application holds the config and manager. Pass the application context to facade
+  functions and use `laravelimage.Response` for HTTP image responses.
+- Use a typed decode function for each source. Manage allocation through encoded byte, dimension,
+  pixel, and frame limits. GIF retains animation, and animated WebP decodes to its first frame.
+- The manager and images use a fixed codec set. Create images with the manager and use `ToNRGBA`
+  for a copy of the raster. Frame count, delays, and colors are accessible through typed methods.
+  The raster uses RGB with alpha throughout. Colorspace conversion, font rendering, and PHP
+  modifier and analyzer plugins are unavailable.
+- EXIF orientation is applied on decode by default. Encoders omit EXIF, XMP, and DPI metadata.
+  JPEG, PNG, and WebP may retain ICC profiles when `Strip` is false.
+- Encoding by MIME type, extension, or path needs an explicit value supported by the Go codec
+  set. Saving an image always needs a destination path. AVIF, HEIC, and JPEG 2000 encoding return
+  `image.ErrUnsupported`. JPEG and WebP accept numeric quality. Encoded bytes and palette rounding
+  can differ from PHP.
+- Oblique rotation uses nearest-neighbor sampling and the full geometric bounds. Blur is capped
+  at 32 passes. Watermark placement preserves transparency when compositing with opacity.
+  Color strings accept hex RGB, hex RGBA, and `transparent`.
+- `Image.String` reports dimensions, frame count, and source format. Encoders construct
+  `EncodedImage` and expose its payload through `Bytes` and `String`. Use `bytes.NewReader`
+  when a reader is needed and `Manager.ReadPath` to decode a file.
 
 ## Installation and configuration
 
@@ -60,11 +81,11 @@ See the [guide](https://github.com/bowerbird-si/laravel-go-image/blob/main/docs/
 <!-- kit:compatibility -->
 | Module | Framework | Lowest supported | Latest tested | Go |
 | --- | --- | --- | --- | --- |
-| `github.com/bowerbird-si/laravel-go-image` | none | — | — | 1.27 |
+| `github.com/bowerbird-si/laravel-go-image` | `go.laravel.com` v0.3.0 | v0.3.0 | v0.3.0 | 1.27 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-30 tests · 60 PHP fixtures · 9 fuzz targets (counted by `kit readme`)
+44 tests · 60 PHP fixtures · 9 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

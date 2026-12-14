@@ -17,842 +17,994 @@ source = "github.com/bowerbird-si/laravel-rust-image@c32d89940d08ab7d50430006858
 path = "testdata/conformance"
 
 [parity]
-level = "partial"
+level = "full"
 verified = 2026-12-14
 
-# The ability rows come from the owner: `scripts/kit parity sync` adds them as planned rows. Set each
-# row's status and tests for this port; the ids stay the owner's.
+# The ability IDs are shared with the fixture owner. The statuses and tests describe this Go port.
 
 [[ability]]
 id = "laravel.publish-config"
 upstream = "ServiceProvider::boot vendor:publish"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Go config is supplied through environment variables and typed options on package registration."
 
 [[ability]]
 id = "laravel.legacy-config"
 upstream = "config/image.php fallback"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Laravel for Go configuration uses the IMAGE_* environment settings and typed options."
 
 [[ability]]
 id = "laravel.driver"
 upstream = "intervention-image.driver / IMAGE_DRIVER"
-status = "planned"
+status = "diverged"
 core = true
+reason = "The adapter always selects the Go codec set."
+tests = ["laravelimage/laravelimage_test.go::TestRegistration"]
 
 [[ability]]
 id = "laravel.service-provider.boot"
 upstream = "ServiceProvider::boot Response::image registration"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Typed HTTP helpers provide image responses in place of PHP response macros."
 
 [[ability]]
 id = "laravel.service-provider.register"
 upstream = "ServiceProvider::register singleton bindings"
-status = "planned"
+status = "diverged"
 core = true
+reason = "A single typed Laravel service holds the config and manager per application."
+tests = ["laravelimage/laravelimage_test.go::TestRegistration"]
 
 [[ability]]
 id = "laravel.facade.binding"
 upstream = "Facades\\Image::BINDING intervention.image"
-status = "planned"
+status = "diverged"
 core = true
+reason = "The manager is retrieved through the application context and a typed Laravel service."
+tests = ["laravelimage/laravelimage_test.go::TestRegistration"]
 
 [[ability]]
 id = "laravel.config.auto-orientation"
 upstream = "intervention-image.options.autoOrientation"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/laravel.json#defaults", "laravelimage/laravelimage_test.go::TestEnvironmentAndConfigure"]
 
 [[ability]]
 id = "laravel.config.decode-animation"
 upstream = "intervention-image.options.decodeAnimation"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/laravel.json#defaults", "laravelimage/laravelimage_test.go::TestEnvironmentAndConfigure"]
 
 [[ability]]
 id = "laravel.config.background-color"
 upstream = "intervention-image.options.backgroundColor"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/laravel.json#defaults", "laravelimage/laravelimage_test.go::TestEnvironmentAndConfigure"]
 
 [[ability]]
 id = "laravel.config.strip"
 upstream = "intervention-image.options.strip"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/laravel.json#defaults", "laravelimage/laravelimage_test.go::TestEnvironmentAndConfigure"]
 
 [[ability]]
 id = "laravel.facade.create-image"
 upstream = "Facades\\Image::createImage"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/laravel.json#response-default"]
 
 [[ability]]
 id = "laravel.facade.decode"
 upstream = "Facades\\Image::decode"
-status = "planned"
+status = "diverged"
 core = true
+reason = "The Go facade provides separate typed entry points for each input."
 
 [[ability]]
 id = "laravel.facade.decode-binary"
 upstream = "Facades\\Image::decodeBinary"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/laravel.json#response-original"]
 
 [[ability]]
 id = "laravel.facade.decode-path"
 upstream = "Facades\\Image::decodePath"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/laravel.json#decode-path"]
 
 [[ability]]
 id = "laravel.facade.decode-stream"
 upstream = "Facades\\Image::decodeStream"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/laravel.json#decode-stream"]
 
 [[ability]]
 id = "laravel.facade.decode-base64"
 upstream = "Facades\\Image::decodeBase64"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/laravel.json#decode-base64"]
 
 [[ability]]
 id = "laravel.facade.decode-data-uri"
 upstream = "Facades\\Image::decodeDataUri"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/laravel.json#decode-data-uri"]
 
 [[ability]]
 id = "laravel.facade.decode-spl-file-info"
 upstream = "Facades\\Image::decodeSplFileInfo"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/laravel.json#decode-file-info"]
 
 [[ability]]
 id = "laravel.response.new"
 upstream = "ImageResponseFactory::__construct"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/laravel.json#response-explicit", "testdata/conformance/cases/laravel.json#response-original", "testdata/conformance/cases/laravel.json#response-default"]
 
 [[ability]]
 id = "laravel.response.make"
 upstream = "ImageResponseFactory::make"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/laravel.json#response-explicit", "testdata/conformance/cases/laravel.json#response-original", "testdata/conformance/cases/laravel.json#response-default"]
 
 [[ability]]
 id = "laravel.response.response"
 upstream = "ImageResponseFactory::response"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/laravel.json#response-explicit", "testdata/conformance/cases/laravel.json#response-original", "testdata/conformance/cases/laravel.json#response-default"]
 
 [[ability]]
 id = "manager.new"
 upstream = "ImageManager::__construct"
-status = "planned"
+status = "diverged"
 core = true
+reason = "The Go manager takes typed options for the fixed codec set."
 
 [[ability]]
 id = "manager.with-driver"
 upstream = "ImageManager::withDriver"
-status = "planned"
+status = "diverged"
 core = true
+reason = "The Go manager takes typed options for the fixed codec set."
 
 [[ability]]
 id = "manager.gd"
 upstream = "ImageManager::gd"
-status = "planned"
+status = "diverged"
 core = true
+reason = "The Go package uses a fixed codec set without PHP driver objects."
 
 [[ability]]
 id = "manager.imagick"
 upstream = "ImageManager::imagick"
-status = "planned"
+status = "diverged"
 core = true
+reason = "The Go package uses a fixed codec set without PHP driver objects."
 
 [[ability]]
 id = "manager.create"
 upstream = "ImageManager::create"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#create"]
 
 [[ability]]
 id = "manager.read"
 upstream = "ImageManager::read"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#read-png", "testdata/conformance/cases/image.json#read-jpeg", "testdata/conformance/cases/image.json#read-gif", "testdata/conformance/cases/image.json#read-webp", "testdata/conformance/cases/image.json#read-alpha", "testdata/conformance/cases/image.json#orient-auto", "testdata/conformance/cases/image.json#orient-disabled", "testdata/conformance/cases/image.json#gif-animation", "testdata/conformance/cases/image.json#gif-first-frame"]
 
 [[ability]]
 id = "manager.animate"
 upstream = "ImageManager::animate"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestAnimationOperations", "laravelimage/laravelimage_test.go::TestContextHelpersUseManagerLimits"]
 
 [[ability]]
 id = "manager.driver"
 upstream = "ImageManager::driver"
-status = "planned"
+status = "diverged"
 core = true
+reason = "The Go package uses a fixed codec set without PHP driver objects."
 
 [[ability]]
 id = "options.auto-orientation"
 upstream = "Config::$autoOrientation default"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#defaults", "testdata/conformance/cases/image.json#orient-auto", "testdata/conformance/cases/image.json#orient-disabled"]
 
 [[ability]]
 id = "options.decode-animation"
 upstream = "Config::$decodeAnimation default"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#defaults", "testdata/conformance/cases/image.json#gif-animation", "testdata/conformance/cases/image.json#gif-first-frame"]
 
 [[ability]]
 id = "options.blending-color"
 upstream = "Config::$blendingColor default"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#defaults", "testdata/conformance/cases/image.json#encode-jpeg-blended"]
 
 [[ability]]
 id = "options.strip"
 upstream = "Config::$strip default"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#defaults"]
 
 [[ability]]
 id = "options.metadata-strip"
 upstream = "Config::$strip metadata behavior"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Encoders omit EXIF, XMP, and DPI metadata; JPEG, PNG, and WebP may retain ICC profiles when Strip is false."
+tests = ["image_test.go::TestEXIFOrientationAndStrip", "image_test.go::TestICCPreservation"]
 
 [[ability]]
 id = "image.new"
 upstream = "Image::__construct"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Create images through the Go manager using a canvas size or a decoded source."
 
 [[ability]]
 id = "image.driver"
 upstream = "Image::driver"
-status = "planned"
+status = "diverged"
 core = true
+reason = "The Go package uses a fixed codec set without PHP driver objects."
 
 [[ability]]
 id = "image.core"
 upstream = "Image::core"
-status = "planned"
+status = "diverged"
 core = true
+reason = "ToNRGBA returns a copied first-frame Go raster in place of a PHP driver core."
 
 [[ability]]
 id = "image.origin"
 upstream = "Image::origin"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#read-png", "testdata/conformance/cases/image.json#read-jpeg", "testdata/conformance/cases/image.json#read-gif", "testdata/conformance/cases/image.json#read-webp"]
 
 [[ability]]
 id = "image.set-origin"
 upstream = "Image::setOrigin"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestImageMetadataOperations"]
 
 [[ability]]
 id = "image.count"
 upstream = "Image::count"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#gif-animation", "testdata/conformance/cases/image.json#gif-first-frame"]
 
 [[ability]]
 id = "image.get-iterator"
 upstream = "Image::getIterator"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Go exposes frame count, delays, and colors by frame index without a PHP frame iterator."
 
 [[ability]]
 id = "image.is-animated"
 upstream = "Image::isAnimated"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#gif-animation", "testdata/conformance/cases/image.json#gif-first-frame"]
 
 [[ability]]
 id = "image.remove-animation"
 upstream = "Image::removeAnimation"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestAnimationOperations"]
 
 [[ability]]
 id = "image.slice-animation"
 upstream = "Image::sliceAnimation"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestAnimationOperations"]
 
 [[ability]]
 id = "image.loops"
 upstream = "Image::loops"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestAnimationOperations"]
 
 [[ability]]
 id = "image.set-loops"
 upstream = "Image::setLoops"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestAnimationOperations"]
 
 [[ability]]
 id = "image.exif"
 upstream = "Image::exif"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Go reads EXIF orientation internally without exposing a collection of EXIF data."
 
 [[ability]]
 id = "image.set-exif"
 upstream = "Image::setExif"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Go encoders omit EXIF metadata from their output."
 
 [[ability]]
 id = "image.modify"
 upstream = "Image::modify"
-status = "planned"
+status = "diverged"
 core = false
+reason = "The Go API exposes typed operations in place of PHP driver plugins."
 
 [[ability]]
 id = "image.analyze"
 upstream = "Image::analyze"
-status = "planned"
+status = "diverged"
 core = false
+reason = "The Go API exposes typed operations in place of PHP driver plugins."
 
 [[ability]]
 id = "image.encode"
 upstream = "Image::encode"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#encode-auto", "testdata/conformance/cases/image.json#encode-png", "testdata/conformance/cases/image.json#encode-bmp"]
 
 [[ability]]
 id = "image.save"
 upstream = "Image::save"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Saving in Go requires an explicit destination path, including when overwriting a source file."
 
 [[ability]]
 id = "image.width"
 upstream = "Image::width"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#resize", "testdata/conformance/cases/image.json#resize-width-only"]
 
 [[ability]]
 id = "image.height"
 upstream = "Image::height"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#resize", "testdata/conformance/cases/image.json#resize-width-only"]
 
 [[ability]]
 id = "image.size"
 upstream = "Image::size"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#resize", "testdata/conformance/cases/image.json#scale"]
 
 [[ability]]
 id = "image.colorspace"
 upstream = "Image::colorspace"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Go exposes the raster as RGB with alpha and reports RGB for every image."
+tests = ["extended_test.go::TestImageMetadataOperations"]
 
 [[ability]]
 id = "image.set-colorspace"
 upstream = "Image::setColorspace"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Go stores pixels in RGB with alpha throughout and exposes no colorspace conversion method."
+tests = ["extended_test.go::TestImageMetadataOperations"]
 
 [[ability]]
 id = "image.resolution"
 upstream = "Image::resolution"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestImageMetadataOperations"]
 
 [[ability]]
 id = "image.set-resolution"
 upstream = "Image::setResolution"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestImageMetadataOperations"]
 
 [[ability]]
 id = "image.pick-color"
 upstream = "Image::pickColor"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#read-png", "testdata/conformance/cases/image.json#read-alpha"]
 
 [[ability]]
 id = "image.pick-colors"
 upstream = "Image::pickColors"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestAnimationOperations"]
 
 [[ability]]
 id = "image.blending-color"
 upstream = "Image::blendingColor"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestImageMetadataOperations"]
 
 [[ability]]
 id = "image.set-blending-color"
 upstream = "Image::setBlendingColor"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestImageMetadataOperations"]
 
 [[ability]]
 id = "image.blend-transparency"
 upstream = "Image::blendTransparency"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestImageMetadataOperations"]
 
 [[ability]]
 id = "image.profile"
 upstream = "Image::profile"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestImageMetadataOperations"]
 
 [[ability]]
 id = "image.set-profile"
 upstream = "Image::setProfile"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestImageMetadataOperations"]
 
 [[ability]]
 id = "image.remove-profile"
 upstream = "Image::removeProfile"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestImageMetadataOperations"]
 
 [[ability]]
 id = "image.reduce-colors"
 upstream = "Image::reduceColors"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestFiltersAndCanvas"]
 
 [[ability]]
 id = "image.sharpen"
 upstream = "Image::sharpen"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestFiltersAndCanvas"]
 
 [[ability]]
 id = "image.invert"
 upstream = "Image::invert"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#invert"]
 
 [[ability]]
 id = "image.pixelate"
 upstream = "Image::pixelate"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestFiltersAndCanvas"]
 
 [[ability]]
 id = "image.greyscale"
 upstream = "Image::greyscale"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#greyscale"]
 
 [[ability]]
 id = "image.brightness"
 upstream = "Image::brightness"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#brightness"]
 
 [[ability]]
 id = "image.contrast"
 upstream = "Image::contrast"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#contrast"]
 
 [[ability]]
 id = "image.gamma"
 upstream = "Image::gamma"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestFiltersAndCanvas"]
 
 [[ability]]
 id = "image.colorize"
 upstream = "Image::colorize"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#colorize"]
 
 [[ability]]
 id = "image.flip"
 upstream = "Image::flip"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#flip"]
 
 [[ability]]
 id = "image.flop"
 upstream = "Image::flop"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#flop"]
 
 [[ability]]
 id = "image.blur"
 upstream = "Image::blur"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#blur"]
 
 [[ability]]
 id = "image.rotate"
 upstream = "Image::rotate"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#rotate", "testdata/conformance/cases/image.json#rotate-alpha"]
 
 [[ability]]
 id = "image.orient"
 upstream = "Image::orient"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#orient-auto", "testdata/conformance/cases/image.json#orient-disabled", "testdata/conformance/cases/image.json#orient-manual"]
 
 [[ability]]
 id = "image.text"
 upstream = "Image::text"
-status = "planned"
+status = "diverged"
 core = false
+reason = "The Go package does not provide font loading or text rendering."
 
 [[ability]]
 id = "image.resize"
 upstream = "Image::resize"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#resize", "testdata/conformance/cases/image.json#resize-width-only"]
 
 [[ability]]
 id = "image.resize-down"
 upstream = "Image::resizeDown"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#resize-down"]
 
 [[ability]]
 id = "image.scale"
 upstream = "Image::scale"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#scale"]
 
 [[ability]]
 id = "image.scale-down"
 upstream = "Image::scaleDown"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#scale-down", "testdata/conformance/cases/image.json#scale-down-shrinks"]
 
 [[ability]]
 id = "image.cover"
 upstream = "Image::cover"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#cover", "testdata/conformance/cases/image.json#cover-odd"]
 
 [[ability]]
 id = "image.cover-down"
 upstream = "Image::coverDown"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#cover-down"]
 
 [[ability]]
 id = "image.resize-canvas"
 upstream = "Image::resizeCanvas"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestFiltersAndCanvas"]
 
 [[ability]]
 id = "image.resize-canvas-relative"
 upstream = "Image::resizeCanvasRelative"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestFiltersAndCanvas"]
 
 [[ability]]
 id = "image.pad"
 upstream = "Image::pad"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#pad"]
 
 [[ability]]
 id = "image.contain"
 upstream = "Image::contain"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#contain"]
 
 [[ability]]
 id = "image.crop"
 upstream = "Image::crop"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#crop", "testdata/conformance/cases/image.json#crop-outside"]
 
 [[ability]]
 id = "image.trim"
 upstream = "Image::trim"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestFiltersAndCanvas"]
 
 [[ability]]
 id = "image.place"
 upstream = "Image::place"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#place", "testdata/conformance/cases/image.json#place-opacity"]
 
 [[ability]]
 id = "image.fill"
 upstream = "Image::fill"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#fill", "testdata/conformance/cases/image.json#fill-region"]
 
 [[ability]]
 id = "image.draw-pixel"
 upstream = "Image::drawPixel"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestDrawPrimitives"]
 
 [[ability]]
 id = "image.draw-rectangle"
 upstream = "Image::drawRectangle"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestDrawPrimitives"]
 
 [[ability]]
 id = "image.draw-ellipse"
 upstream = "Image::drawEllipse"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestDrawPrimitives"]
 
 [[ability]]
 id = "image.draw-circle"
 upstream = "Image::drawCircle"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestDrawPrimitives"]
 
 [[ability]]
 id = "image.draw-polygon"
 upstream = "Image::drawPolygon"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestDrawPrimitives"]
 
 [[ability]]
 id = "image.draw-line"
 upstream = "Image::drawLine"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestDrawPrimitives"]
 
 [[ability]]
 id = "image.draw-bezier"
 upstream = "Image::drawBezier"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestDrawPrimitives"]
 
 [[ability]]
 id = "image.encode-by-media-type"
 upstream = "Image::encodeByMediaType"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Go needs an explicit MIME type and accepts numeric quality for JPEG and WebP within its fixed codec set."
 
 [[ability]]
 id = "image.encode-by-extension"
 upstream = "Image::encodeByExtension"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Go needs an explicit extension and accepts numeric quality for JPEG and WebP within its fixed codec set."
 
 [[ability]]
 id = "image.encode-by-path"
 upstream = "Image::encodeByPath"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Go needs a path with a supported raster extension and accepts numeric quality for JPEG and WebP."
 
 [[ability]]
 id = "image.to-jpeg"
 upstream = "Image::toJpeg"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#encode-jpeg-35", "testdata/conformance/cases/image.json#encode-jpeg-95", "testdata/conformance/cases/image.json#encode-jpeg-100", "testdata/conformance/cases/image.json#encode-jpeg-blended"]
 
 [[ability]]
 id = "image.to-jpg"
 upstream = "Image::toJpg"
-status = "planned"
+status = "covered"
 core = true
+tests = ["extended_test.go::TestEncodingAliases"]
 
 [[ability]]
 id = "image.to-jpeg2000"
 upstream = "Image::toJpeg2000"
-status = "planned"
+status = "diverged"
 core = false
+reason = "The Go codec set has no JPEG 2000 encoder; ToJPEG2000 and ToJP2 return ErrUnsupported."
+tests = ["extended_test.go::TestEncodingAliases"]
 
 [[ability]]
 id = "image.to-jp2"
 upstream = "Image::toJp2"
-status = "planned"
+status = "diverged"
 core = false
+reason = "The Go codec set has no JPEG 2000 encoder; ToJPEG2000 and ToJP2 return ErrUnsupported."
+tests = ["extended_test.go::TestEncodingAliases"]
 
 [[ability]]
 id = "image.to-png"
 upstream = "Image::toPng"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#encode-png"]
 
 [[ability]]
 id = "image.to-gif"
 upstream = "Image::toGif"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#encode-gif", "testdata/conformance/cases/image.json#gif-animation"]
 
 [[ability]]
 id = "image.to-webp"
 upstream = "Image::toWebp"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#encode-webp-35", "testdata/conformance/cases/image.json#encode-webp-95", "testdata/conformance/cases/image.json#encode-webp-100"]
 
 [[ability]]
 id = "image.to-bitmap"
 upstream = "Image::toBitmap"
-status = "planned"
+status = "covered"
 core = true
+tests = ["extended_test.go::TestEncodingAliases"]
 
 [[ability]]
 id = "image.to-bmp"
 upstream = "Image::toBmp"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#encode-bmp"]
 
 [[ability]]
 id = "image.to-avif"
 upstream = "Image::toAvif"
-status = "planned"
+status = "diverged"
 core = false
+reason = "The Go codec set has no AVIF encoder; ToAVIF returns ErrUnsupported."
+tests = ["extended_test.go::TestEncodingAliases"]
 
 [[ability]]
 id = "image.to-tiff"
 upstream = "Image::toTiff"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestEncodingAliases"]
 
 [[ability]]
 id = "image.to-tif"
 upstream = "Image::toTif"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestEncodingAliases"]
 
 [[ability]]
 id = "image.to-heic"
 upstream = "Image::toHeic"
-status = "planned"
+status = "diverged"
 core = false
+reason = "The Go codec set has no HEIC encoder; ToHEIC returns ErrUnsupported."
+tests = ["extended_test.go::TestEncodingAliases"]
 
 [[ability]]
 id = "image.debug"
 upstream = "Image::__debugInfo"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Go implements fmt.Stringer with dimensions, frame count, and source format."
 
 [[ability]]
 id = "image.clone"
 upstream = "Image::__clone"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestImageMetadataOperations"]
 
 [[ability]]
 id = "behavior.rotate-oblique"
 upstream = "Image::rotate arbitrary-angle edges"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Go uses the full geometric bounds and nearest-neighbor sampling; GD can produce a smaller canvas and different edge pixels."
+tests = ["testdata/conformance/cases/image.json#rotate-oblique"]
 
 [[ability]]
 id = "behavior.blur-cap"
 upstream = "Image::blur large amounts"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Go limits blur to 32 Gaussian passes."
 
 [[ability]]
 id = "behavior.place-alpha"
 upstream = "Image::place partial opacity with two transparent images"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Go composites the watermark with source alpha and opacity without the opaque intermediate used by GD."
 
 [[ability]]
 id = "behavior.color-formats"
 upstream = "Driver color input"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Go accepts hex RGB, hex RGBA, and transparent instead of the full PHP color parser."
+tests = ["image_test.go::TestColor"]
 
 [[ability]]
 id = "behavior.decode-limits"
 upstream = "ImageManager::read size limits"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Go enforces encoded byte, dimension, pixel, and frame limits on image inputs."
+tests = ["image_test.go::TestAllocationLimits", "preflight_test.go::TestGIFFirstFrameAndBudgets"]
 
 [[ability]]
 id = "behavior.animation-formats"
 upstream = "ImageManager::read animated formats"
-status = "planned"
+status = "diverged"
 core = true
+reason = "GIF animation is retained; animated WebP is decoded as a still first frame."
+tests = ["testdata/conformance/cases/image.json#gif-animation", "webp_test.go::TestWebPAnimatedFirstFrame"]
 
 [[ability]]
 id = "behavior.binary-output"
 upstream = "Image::encode codec byte output"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Go codec bytes and palette rounding can differ from PHP; JPEG and WebP expose numeric quality."
 
 [[ability]]
 id = "encoded.media-type"
 upstream = "EncodedImage::mediaType"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#encode-png", "testdata/conformance/cases/image.json#encode-jpeg-95", "testdata/conformance/cases/image.json#encode-gif", "testdata/conformance/cases/image.json#encode-webp-100", "testdata/conformance/cases/image.json#encode-bmp"]
 
 [[ability]]
 id = "encoded.mimetype"
 upstream = "EncodedImage::mimetype"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#encode-png"]
 
 [[ability]]
 id = "encoded.to-data-uri"
 upstream = "EncodedImage::toDataUri"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#encode-png", "testdata/conformance/cases/image.json#encode-jpeg-95"]
 
 [[ability]]
 id = "encoded.to-string"
 upstream = "EncodedImage::toString"
-status = "planned"
+status = "covered"
 core = true
+tests = ["extended_test.go::TestEncodingAliases"]
 
 [[ability]]
 id = "encoded.string-cast"
 upstream = "EncodedImage::__toString"
-status = "planned"
+status = "covered"
 core = true
+tests = ["extended_test.go::TestEncodingAliases"]
 
 [[ability]]
 id = "encoded.size"
 upstream = "EncodedImage::size"
-status = "planned"
+status = "covered"
 core = true
+tests = ["testdata/conformance/cases/image.json#encode-png"]
 
 [[ability]]
 id = "encoded.new"
 upstream = "EncodedImage::__construct"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Go constructs EncodedImage through a typed image encoder."
 
 [[ability]]
 id = "encoded.debug"
 upstream = "EncodedImage::__debugInfo"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Go exposes encoded bytes with fmt.Stringer in place of PHP debug hooks."
 
 [[ability]]
 id = "encoded.to-file-pointer"
 upstream = "EncodedImage::toFilePointer"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Go returns encoded bytes that callers can pass to bytes.NewReader."
 
 [[ability]]
 id = "encoded.from-path"
 upstream = "EncodedImage::fromPath"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Go decodes files through Manager.ReadPath instead of constructing an encoded wrapper from a path."
 
 [[ability]]
 id = "encoded.save"
 upstream = "EncodedImage::save"
-status = "planned"
+status = "covered"
 core = false
+tests = ["extended_test.go::TestEncodedSave"]
