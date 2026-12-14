@@ -1,0 +1,74 @@
+# The package's home page on oss.bowerbird.si (the docs site reads it at a pinned commit).
+
+tagline = "Resize, crop, filter, draw and encode JPEG, PNG, GIF, WebP, BMP and TIFF in pure Go and Laravel for Go."
+lead = "Go port of intervention/image-laravel 4.1.1 with Intervention Image v3 raster behavior, tested against 60 shared PHP-generated fixtures. Process raster uploads with zero-cgo Go codecs, pre-decode dimension and metadata budgets, SVG rejection and Laravel for Go HTTP responses."
+install = "go get github.com/bowerbird-si/laravel-go-image"
+
+[[feature]]
+title = "Pure-Go codecs, zero cgo"
+text = "Read and encode JPEG, PNG, GIF (including animations), WebP (lossy VP8 and lossless VP8L), BMP and TIFF with no libgd, libwebp or ImageMagick."
+
+[[feature]]
+title = "Pre-decode resource budgets"
+text = "Validate dimensions, total pixels across frames, frame count, chunk lengths and 4 MiB metadata caps before allocating full pixel buffers."
+
+[[feature]]
+title = "Full Intervention-style transforms"
+text = "Resize, scale, cover, crop, pad, contain, resize canvas, trim, rotate, orient, filter, quantize, flood-fill, watermark and draw vector primitives."
+
+[[feature]]
+title = "Explicit SVG rejection and safe uploads"
+text = "Reject SVG inputs with `image.ErrSVG`, recognize AVIF/HEIC/JP2 without dispatching codecs, and read uploads with `O_NOFOLLOW` via `ReadUpload`."
+
+[[feature]]
+title = "Laravel for Go v0.3.0 integration"
+text = "Register `laravelimage.New` for per-application `IMAGE_*` configuration, context facade helpers and `X-Content-Type-Options: nosniff` HTTP responses."
+
+[[feature]]
+title = "Framework-free core package"
+text = "Import `github.com/bowerbird-si/laravel-go-image` directly in CLI tools and workers with zero web framework dependency and full `GOARCH=386` support."
+
+[[example]]
+title = "Generate a WebP thumbnail response"
+text = "Decode bytes, center-crop to 160x160, encode as WebP and return a Laravel HTTP response."
+lang = "go"
+code = """
+img, err := laravelimage.Read(ctx, uploadBytes)
+if err != nil {
+	return nil, err
+}
+if err := img.Cover(160, 160, image.AlignCenter); err != nil {
+	return nil, err
+}
+res, err := laravelimage.Response(img, image.FormatWebP, 85)
+"""
+
+[[example]]
+title = "Enforce upload budgets and reject SVG"
+text = "Cap dimensions, total pixels, frames and input bytes before decoding untrusted uploads."
+lang = "go"
+code = """
+opts := image.DefaultOptions()
+opts.MaxDimension = 1024
+opts.MaxPixels = 1_000_000
+opts.MaxFrames = 1
+opts.MaxInputBytes = 2 * 1024 * 1024
+opts.Strip = true
+
+manager := image.NewManager(opts)
+_, err := manager.Read([]byte("<svg/>")) // errors.Is(err, image.ErrSVG)
+"""
+
+[[example]]
+title = "Register in Laravel for Go"
+text = "Install `laravelimage.New` in `laravel.Options.Packages` to configure a per-app manager."
+lang = "go"
+code = """
+app, err := laravel.New(laravel.Options{
+	Packages: []laravel.Package{
+		laravelimage.New(func(cfg *laravelimage.Config) {
+			cfg.Options.Strip = true
+		}),
+	},
+})
+"""
