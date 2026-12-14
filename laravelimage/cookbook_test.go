@@ -160,7 +160,9 @@ func TestCookbookFiltersQuantizeTrim(t *testing.T) {
 		t.Fatal(err)
 	}
 	canvas.Fill(image.ColorWhite)
-	canvas.DrawRectangle(8, 8, 24, 24, image.ColorRGB(30, 100, 180), image.ColorBlack, 2)
+	if err := canvas.DrawRectangle(8, 8, 24, 24, image.ColorRGB(30, 100, 180), image.ColorBlack, 2); err != nil {
+		t.Fatal(err)
+	}
 
 	preview := canvas.Clone()
 	preview.Trim(5)
@@ -186,9 +188,15 @@ func TestCookbookDrawAndTIFF(t *testing.T) {
 		t.Fatal(err)
 	}
 	img.Fill(image.ColorRGB(250, 250, 250))
-	img.DrawCircle(24, 30, 14, image.ColorRGB(70, 130, 180), image.ColorBlack, 2)
-	img.DrawPolygon([]image.Point{{X: 48, Y: 14}, {X: 72, Y: 30}, {X: 48, Y: 46}}, image.ColorRGB(220, 90, 60), image.ColorBlack, 1)
-	img.DrawBezier([]image.Point{{X: 8, Y: 52}, {X: 40, Y: 36}, {X: 72, Y: 52}}, image.ColorRGB(30, 30, 30), 2)
+	if err := img.DrawCircle(24, 30, 14, image.ColorRGB(70, 130, 180), image.ColorBlack, 2); err != nil {
+		t.Fatal(err)
+	}
+	if err := img.DrawPolygon([]image.Point{{X: 48, Y: 14}, {X: 72, Y: 30}, {X: 48, Y: 46}}, image.ColorRGB(220, 90, 60), image.ColorBlack, 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := img.DrawBezier([]image.Point{{X: 8, Y: 52}, {X: 40, Y: 36}, {X: 72, Y: 52}}, image.ColorRGB(30, 30, 30), 2); err != nil {
+		t.Fatal(err)
+	}
 
 	encoded, err := img.ToTIFF()
 	if err != nil {

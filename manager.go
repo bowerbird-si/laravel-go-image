@@ -343,12 +343,22 @@ func (m *Manager) ReadBase64(text string) (*Image, error) {
 	return m.Read(decoded)
 }
 
+const maxDataURIHeader = 128
+
 // ReadDataURI decodes a PHP-style data URI, e.g. m.ReadDataURI("data:image/png;base64,"+text).
 func (m *Manager) ReadDataURI(uri string) (*Image, error) {
-	header, payload, ok := strings.Cut(uri, ",")
-	if !ok || len(header) < len("data:image/") || !strings.EqualFold(header[:len("data:image/")], "data:image/") {
+	const prefix = "data:image/"
+	delimiter := strings.IndexByte(uri[:min(len(uri), maxDataURIHeader)], ',')
+	if len(uri) < len(prefix) || !strings.EqualFold(uri[:len(prefix)], prefix) {
 		return nil, ErrUnsupportedInput
 	}
+	if delimiter < 0 && len(uri) > maxDataURIHeader {
+		return nil, ErrLimitExceeded
+	}
+	if delimiter < len(prefix) {
+		return nil, ErrUnsupportedInput
+	}
+	header, payload := uri[:delimiter], uri[delimiter+1:]
 	mime, _, _ := strings.Cut(header, ";")
 	if strings.EqualFold(mime, "data:image/svg+xml") {
 		return nil, ErrSVG

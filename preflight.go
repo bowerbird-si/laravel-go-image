@@ -9,6 +9,9 @@ import (
 )
 
 const metadataCap = 4 * 1024 * 1024
+const maxJPEGScans = 64
+const maxPNGChunks = 4096
+const maxTIFFBlocks = 65536
 const pngSignature = "\x89PNG\r\n\x1a\n"
 
 type rasterHeader struct {
@@ -33,6 +36,9 @@ func preflightJPEG(data []byte, opts Options) (rasterHeader, error) {
 	}
 
 	var icc jpegICC
+	var components [256]uint64
+	var maxH, maxV, mcuBlocks, scanPixels uint64
+	var scans int
 	budget := metadataCap
 	d := data[2:]
 	inScan := false
@@ -85,8 +91,14 @@ func preflightJPEG(data []byte, opts Options) (rasterHeader, error) {
 		}
 		payload := d[2:length]
 		d = d[length:]
+		isICC := marker == 0xe2 && bytes.HasPrefix(payload, []byte(iccJPEGSignature))
 		if marker >= 0xe0 && marker <= 0xef || marker == 0xfe {
-			budget -= len(payload)
+			// ICC fragment numbering bounds framing independently of the raw profile.
+			charge := len(payload)
+			if isICC {
+				charge = max(0, charge-len(iccJPEGSignature)-2)
+			}
+			budget -= charge
 			if budget < 0 {
 				return info, ErrLimitExceeded
 			}
@@ -101,17 +113,58 @@ func preflightJPEG(data []byte, opts Options) (rasterHeader, error) {
 			if err := opts.check(w, h, 1); err != nil {
 				return info, err
 			}
+			n := int(payload[5])
+			if n < 1 || n > 4 || len(payload) != 6+3*n {
+				return info, malformed("invalid JPEG frame component count")
+			}
+			for c := 0; c < n; c++ {
+				id, sampling := payload[6+3*c], payload[7+3*c]
+				hi, vi := uint64(sampling>>4), uint64(sampling&15)
+				if hi == 0 || hi > 4 || vi == 0 || vi > 4 || components[id] != 0 {
+					return info, malformed("invalid JPEG frame component")
+				}
+				components[id] = hi * vi
+				maxH, maxV = max(maxH, hi), max(maxV, vi)
+			}
+			mcuW := (uint64(w) + 8*maxH - 1) / (8 * maxH)
+			mcuH := (uint64(h) + 8*maxV - 1) / (8 * maxV)
+			mcuBlocks = saturatingMul64(mcuW, mcuH)
 			info.w, info.h = w, h
 		case marker == 0xda:
 			if info.w == 0 {
 				return info, malformed("JPEG scan precedes frame")
+			}
+			if len(payload) < 6 {
+				return info, malformed("truncated JPEG scan header")
+			}
+			n := int(payload[0])
+			// The segment length includes the two length bytes.
+			if n < 1 || n > 4 || length != 6+2*n {
+				return info, malformed("invalid JPEG scan component count")
+			}
+			var seen [256]bool
+			var blocksPerMCU uint64
+			for c := 0; c < n; c++ {
+				id := payload[1+2*c]
+				if components[id] == 0 || seen[id] {
+					return info, malformed("invalid JPEG scan component")
+				}
+				seen[id] = true
+				blocksPerMCU = saturatingAdd64(blocksPerMCU, components[id])
+			}
+			scans++
+			// Counting padded MCUs also bounds noninterleaved scans.
+			blocks := saturatingMul64(mcuBlocks, blocksPerMCU)
+			scanPixels = saturatingAdd64(scanPixels, saturatingMul64(blocks, 64))
+			if scans > maxJPEGScans || scanPixels > max(65536, saturatingMul64(opts.MaxPixels, 16)) {
+				return info, ErrLimitExceeded
 			}
 			inScan = true
 		case marker == 0xe1 && bytes.HasPrefix(payload, []byte("Exif\x00\x00")):
 			if info.orientation == 0 || info.orientation == OrientationNormal {
 				info.orientation = exifOrientation(payload)
 			}
-		case marker == 0xe2 && bytes.HasPrefix(payload, []byte(iccJPEGSignature)):
+		case isICC:
 			if err := icc.add(payload[len(iccJPEGSignature):]); err != nil {
 				return info, err
 			}
@@ -133,7 +186,10 @@ func preflightPNG(data []byte, opts Options) (rasterHeader, error) {
 	info.w, info.h = int(w), int(h)
 	budget := metadataCap
 	hasICC := false
-	for chunks := data[33:]; len(chunks) != 0; {
+	for count, chunks := 2, data[33:]; len(chunks) != 0; count++ {
+		if count > maxPNGChunks {
+			return info, ErrLimitExceeded
+		}
 		if len(chunks) < 12 {
 			break
 		}
@@ -156,9 +212,15 @@ func preflightPNG(data []byte, opts Options) (rasterHeader, error) {
 			}
 			return info, nil
 		case "eXIf", "iCCP", "tEXt", "zTXt", "iTXt":
-			budget -= int(n)
-			if budget < 0 {
-				return info, ErrLimitExceeded
+			if kind == "iCCP" {
+				if n > maxPNGICCChunkBytes {
+					return info, ErrLimitExceeded
+				}
+			} else {
+				budget -= int(n)
+				if budget < 0 {
+					return info, ErrLimitExceeded
+				}
 			}
 			if crc32.ChecksumIEEE(crcData) != checksum {
 				return info, malformed("invalid PNG metadata checksum")
@@ -353,6 +415,9 @@ func preflightTIFF(data []byte, opts Options) (rasterHeader, error) {
 		return info, err
 	}
 	var w, h uint32
+	var tileW, tileH, rows uint32
+	var tiled, hasRows bool
+	var stripOffsets, stripCounts, tileOffsets, tileCounts tiffUintField
 	prev := -1
 	budget := uint64(metadataCap)
 	fieldSizes := [...]uint64{0, 1, 1, 2, 4, 8, 1, 1, 2, 4, 8, 4, 8, 4}
@@ -364,11 +429,18 @@ func preflightTIFF(data []byte, opts Options) (rasterHeader, error) {
 			return info, malformed("invalid TIFF tag or field type")
 		}
 		prev = tag
-		length := fieldSizes[typ] * uint64(order.Uint32(entry[4:8]))
-		if length > budget {
-			return info, ErrLimitExceeded
+		count := uint64(order.Uint32(entry[4:8]))
+		length := fieldSizes[typ] * count
+		if tag == 34675 {
+			if length > metadataCap {
+				return info, ErrLimitExceeded
+			}
+		} else {
+			if length > budget {
+				return info, ErrLimitExceeded
+			}
+			budget -= length
 		}
-		budget -= length
 		var field []byte
 		if length <= 4 {
 			field = entry[8 : 8+int(length)]
@@ -384,8 +456,30 @@ func preflightTIFF(data []byte, opts Options) (rasterHeader, error) {
 			w = tiffScalar(order, entry)
 		case 257:
 			h = tiffScalar(order, entry)
+		case 258: // BitsPerSample
+			if count == 0 || count > 16 || (typ != 1 && typ != 3 && typ != 4) {
+				return info, malformed("invalid TIFF bits per sample")
+			}
+		case 259, 277: // Compression, SamplesPerPixel
+			if count != 1 || (typ != 1 && typ != 3 && typ != 4) {
+				return info, malformed("invalid TIFF compression or sample count field")
+			}
+		case 273:
+			stripOffsets = tiffUintField{typ, field}
 		case 274:
 			info.orientation = orientationValue(tiffScalar(order, entry))
+		case 278:
+			rows, hasRows = tiffScalar(order, entry), true
+		case 279:
+			stripCounts = tiffUintField{typ, field}
+		case 322:
+			tileW, tiled = tiffScalar(order, entry), true
+		case 323:
+			tileH, tiled = tiffScalar(order, entry), true
+		case 324:
+			tileOffsets, tiled = tiffUintField{typ, field}, true
+		case 325:
+			tileCounts, tiled = tiffUintField{typ, field}, true
 		case 34675:
 			if !opts.Strip {
 				info.profile = field
@@ -398,6 +492,66 @@ func preflightTIFF(data []byte, opts Options) (rasterHeader, error) {
 	if err := opts.checkUnsigned(uint64(w), uint64(h)); err != nil {
 		return info, err
 	}
+	blockW, blockH := uint64(w), uint64(h)
+	offsets, counts := stripOffsets, stripCounts
+	if tiled {
+		blockW, blockH = uint64(tileW), uint64(tileH)
+		offsets, counts = tileOffsets, tileCounts
+	} else if hasRows {
+		blockH = min(blockH, uint64(rows))
+	}
+	if blockW == 0 || blockH == 0 {
+		return info, malformed("invalid TIFF block dimensions")
+	}
+	across := saturatingAdd64(uint64(w), blockW-1) / blockW
+	down := saturatingAdd64(uint64(h), blockH-1) / blockH
+	blocks := saturatingMul64(across, down)
+	padded := saturatingMul64(saturatingMul64(across, blockW), saturatingMul64(down, blockH))
+	blockBytes := saturatingMul64(saturatingMul64(blockW, blockH), 8)
+	if blocks > maxTIFFBlocks || padded > max(65536, saturatingMul64(opts.MaxPixels, 4)) ||
+		blockBytes > saturatingMul64(opts.MaxPixels, 16) {
+		return info, ErrLimitExceeded
+	}
+	if offsets.count() < blocks || counts.count() < blocks {
+		return info, malformed("missing or incomplete TIFF block layout")
+	}
+	inputLen := uint64(len(data))
+	compressedLimit := min(uint64(opts.MaxInputBytes), saturatingAdd64(saturatingMul64(inputLen, 2), 4096))
+	var compressedBytes uint64
+	for n := range int(blocks) {
+		offset, count := offsets.at(order, n), counts.at(order, n)
+		if saturatingAdd64(offset, count) > inputLen {
+			return info, malformed("TIFF block exceeds input")
+		}
+		compressedBytes = saturatingAdd64(compressedBytes, count)
+		if compressedBytes > compressedLimit {
+			return info, ErrLimitExceeded
+		}
+	}
+
 	info.w, info.h = int(w), int(h)
 	return info, nil
+}
+
+type tiffUintField struct {
+	typ  int
+	data []byte
+}
+
+func (f tiffUintField) count() uint64 {
+	switch f.typ {
+	case 3:
+		return uint64(len(f.data) / 2)
+	case 4:
+		return uint64(len(f.data) / 4)
+	default:
+		return 0
+	}
+}
+
+func (f tiffUintField) at(order binary.ByteOrder, n int) uint64 {
+	if f.typ == 3 {
+		return uint64(order.Uint16(f.data[n*2:]))
+	}
+	return uint64(order.Uint32(f.data[n*4:]))
 }

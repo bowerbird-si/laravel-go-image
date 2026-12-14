@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"image/color"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"strings"
@@ -46,11 +47,11 @@ func TestColor(t *testing.T) {
 		}
 	}
 	src := Color{200, 80, 40, 128}
-	if c := blendPixel(ColorRGB(40, 160, 240), src); c != (Color{120, 119, 139, 254}) {
+	if c := blendPixel(ColorRGB(40, 160, 240), src); c != (Color{120, 120, 140, 255}) {
 		t.Errorf("opaque destination blend = %v", c)
 	}
-	if c := blendPixel(Color{5, 6, 7, 0}, Color{8, 9, 10, 0}); c != (Color{5, 6, 7, 0}) {
-		t.Error("zero-alpha source modified the destination")
+	if c := blendPixel(Color{5, 6, 7, 0}, Color{8, 9, 10, 0}); c != ColorTransparent {
+		t.Error("compositing two transparent pixels did not return transparent black")
 	}
 }
 
@@ -158,7 +159,9 @@ func TestResampleBudgetsAreAtomic(t *testing.T) {
 
 func TestResamplePremultiplied(t *testing.T) {
 	img := makeImage(t, 4096, 2)
-	img.DrawLine(0, 1, 4095, 1, ColorRGB(0, 0, 200), 1)
+	if err := img.DrawLine(0, 1, 4095, 1, ColorRGB(0, 0, 200), 1); err != nil {
+		t.Fatal(err)
+	}
 	for x := range 4096 {
 		if x%2 == 0 {
 			img.DrawPixel(x, 0, ColorRGB(200, 0, 0))
@@ -274,5 +277,86 @@ func TestICCPreservation(t *testing.T) {
 				t.Fatal("strip encode retained ICC")
 			}
 		})
+	}
+}
+
+func TestOpaqueDestinationAlpha(t *testing.T) {
+	dst, src := ColorRGB(40, 160, 240), ColorRGBA(200, 80, 40, 128)
+	stamp := makeImage(t, 1, 1).Fill(src)
+	for _, tc := range []struct {
+		name  string
+		apply func(*Image) error
+	}{
+		{"fill", func(i *Image) error { i.Fill(src); return nil }},
+		{"place", func(i *Image) error { i.Place(stamp, AlignCenter, 0, 0, 100); return nil }},
+		{"blend transparency", func(i *Image) error { i.BlendTransparency(dst); return nil }},
+		{"draw pixel", func(i *Image) error { i.DrawPixel(0, 0, src); return nil }},
+		{"draw rectangle", func(i *Image) error { return i.DrawRectangle(0, 0, 1, 1, src, ColorTransparent, 0) }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			img := makeImage(t, 1, 1)
+			if tc.name == "blend transparency" {
+				img.Fill(src)
+			} else {
+				img.Fill(dst)
+			}
+			if err := tc.apply(img); err != nil {
+				t.Fatal(err)
+			}
+			checkPixel(t, img, 0, 0, ColorRGBA(120, 120, 140, 255))
+		})
+	}
+}
+
+func TestICCSizeBoundary(t *testing.T) {
+	profile := make([]byte, metadataCap)
+	img := makeImage(t, 2, 2).Fill(ColorBlack)
+	if err := img.SetProfile(profile); err != nil {
+		t.Fatal(err)
+	}
+	for _, format := range []Format{FormatJPEG, FormatPNG, FormatWebP} {
+		t.Run(string(format), func(t *testing.T) {
+			encoded, err := img.Encode(format, 100)
+			if err != nil {
+				t.Fatal(err)
+			}
+			decoded, err := Read(encoded.Bytes())
+			if !bytes.Equal(mustImage(t, decoded, err).Profile(), profile) {
+				t.Fatal("profile changed in round trip")
+			}
+		})
+	}
+	// Incompressible raw data needs room for zlib and iCCP framing beyond 4 MiB.
+	rng := rand.NewChaCha8([32]byte{1})
+	_, _ = rng.Read(profile)
+	if err := img.SetProfile(profile); err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := img.ToPNG()
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := Read(encoded.Bytes())
+	if !bytes.Equal(mustImage(t, decoded, err).Profile(), profile) {
+		t.Fatal("incompressible profile changed in round trip")
+	}
+	if err := img.SetProfile(make([]byte, metadataCap+1)); !errors.Is(err, ErrLimitExceeded) {
+		t.Fatalf("oversized profile: %v", err)
+	}
+}
+
+func TestDataURIHeaderLimit(t *testing.T) {
+	for _, tc := range []struct {
+		uri  string
+		want error
+	}{
+		{"DATA:IMAGE/png;" + strings.Repeat("x", 1<<20), ErrLimitExceeded},
+		{"data:text/plain;" + strings.Repeat("x", 1<<20), ErrUnsupportedInput},
+		{"data:image/png;" + strings.Repeat("x", 12), ErrUnsupportedInput},
+		{"data:image/png;" + strings.Repeat("x", maxDataURIHeader) + ";base64,AAAA", ErrLimitExceeded},
+	} {
+		if _, err := ReadDataURI(tc.uri); !errors.Is(err, tc.want) {
+			t.Errorf("ReadDataURI with %d bytes got %v, want %v", len(tc.uri), err, tc.want)
+		}
 	}
 }

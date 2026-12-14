@@ -43,7 +43,7 @@ Resampling uses a two-pass separable premultiplied-alpha area filter so transpar
 - `Gamma(gamma)` applies per-channel gamma correction; non-positive or non-finite values return `ErrInvalidGeometry`.
 - `Colorize(r, g, b)` shifts each RGB channel by `-100..100` percent.
 - `Blur(passes)` repeats a 3x3 Gaussian filter, capped at 32 passes.
-- `Sharpen(amount)` applies a 3x3 unsharp mask (`0..100`).
+- `Sharpen(amount)` applies the GD 3x3 sharpening kernel on RGB while preserving alpha (`0..100`).
 - `Pixelate(size)` averages `size x size` blocks (`size <= 0` returns `ErrInvalidGeometry`).
 - `ReduceColors(limit, bg...)` quantizes each frame to `1..256` colors using median-cut quantization, optionally blending over `bg` first.
 - `Fill(color)` blends `color` over every pixel; `FillRegion(color, x, y)` flood-fills 4-connected matching pixels.
@@ -52,19 +52,21 @@ Resampling uses a two-pass separable premultiplied-alpha area filter so transpar
 
 ## Drawing primitives
 
-All drawing methods clip safely to frame bounds, alpha-blend onto every frame, and never panic on out-of-bounds coordinates:
+Drawing methods clip to the canvas and alpha-blend onto every frame.
 
 - `DrawPixel(x, y, color)`
 - `DrawLine(x1, y1, x2, y2, color, width)`
-- `DrawRectangle(x, y, w, h, fill, borderColor, borderWidth)`
+- `DrawRectangle(x, y, w, h, fill, borderColor, borderWidth)` paints the half-open area `[x, x+w) × [y, y+h)`.
 - `DrawEllipse(cx, cy, w, h, fill, borderColor, borderWidth)`
 - `DrawCircle(cx, cy, radius, fill, borderColor, borderWidth)`
 - `DrawPolygon(points, fill, borderColor, borderWidth)`
 - `DrawBezier(points, color, width)` (quadratic 3-point or cubic 4-point curve)
 
+Shapes and strokes return `ErrLimitExceeded` before painting any frame if the estimated work exceeds `4 * MaxPixels / FrameCount()`. The estimate charges clipped shape pixels, polygon scanline and fill work, and every clipped stroke segment. `DrawPolygon` accepts up to 4,096 points. `DrawBezier` uses up to 1,024 segments. `DrawPixel` returns the image.
+
 ## Animations and metadata
 
-- GIF animations retain all frames, per-frame delays (`FrameDelay`, `FrameDelayMS`), and loop count (`Loops`, `SetLoops`).
+- GIF animations retain frames and loop count (`Loops`, `SetLoops`). Encoding rounds frame delays down to 10 ms units. A single-frame GIF stores no loop extension, so `Loops() == -1` after reading it back, including after slicing an animation to one frame.
 - `Animate(frames, loops)` builds a multi-frame GIF-compatible image from existing images, checking dimension uniformity and `MaxFrames`/`MaxPixels`.
 - `RemoveAnimation(index)` keeps a single frame; `SliceAnimation(offset, length)` retains a contiguous frame slice.
 - `Clone()` makes an independent deep copy of frames, delays, and ICC profile; `ToNRGBA()` returns a copy of frame 0 as `*stdimage.NRGBA`.
@@ -80,7 +82,7 @@ All drawing methods clip safely to frame bounds, alpha-blend onto every frame, a
 | `ToGIF()` | `FormatGIF` | `image/gif` | Palette-quantized; preserves multi-frame delays and loop count. |
 | `ToWebP(quality...)` | `FormatWebP` | `image/webp` | `0` uses lossy `75`; `1..99` encodes lossy VP8; `100` encodes lossless VP8L. |
 | `ToBMP()` / `ToBitmap()` | `FormatBMP` | `image/bmp` | Opaque RGB bitmap. |
-| `ToTIFF()` / `ToTIF()` | `FormatTIFF` | `image/tiff` | Uncompressed RGBA8 TIFF. |
+| `ToTIFF()` / `ToTIF()` | `FormatTIFF` | `image/tiff` | Uncompressed RGBA8 TIFF with 72 DPI tags. Dimensions above 65,535 pixels per axis return `ErrLimitExceeded`. |
 | `EncodeAuto(quality)` | source or JPEG | varies | Preserves `SourceFormat()` or falls back to JPEG for canvases created with `Create`. |
 | `EncodeByMediaType` / `EncodeByExtension` / `EncodeByPath` | parsed | varies | Explicit MIME type, extension, or filename extension; unrecognized values return `ErrUnsupportedInput`. |
 

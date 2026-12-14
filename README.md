@@ -47,7 +47,7 @@ Follows [intervention/image-laravel](https://github.com/Intervention/image-larav
 
 | Parity level | Abilities | Covered | Diverged | Planned | PHP fixtures | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
-| full | 139 | 95 | 44 | 0 | 60 | 2026-12-14 |
+| full | 139 | 91 | 48 | 0 | 60 | 2026-12-14 |
 
 Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/laravel-go-image/blob/main/parity.toml), with the tests that cover it or the reason it differs.
 <!-- /kit:parity -->
@@ -56,28 +56,38 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 
 - Register `laravelimage.New` in `laravel.Options.Packages`. Typed options and `IMAGE_*`
   environment variables replace PHP's vendor publishing and legacy `config/image.php` fallback.
-  One immutable service per application holds the config and manager; pass `ctx` to
+  One immutable service per application holds the config and manager. Pass `ctx` to
   `laravelimage.*` helpers and use `laravelimage.Response` for HTTP image responses.
 - Use a typed decode function for each input source (`Read`, `ReadPath`, `ReadFileNoFollow`,
   `ReadStream`, `ReadBase64`, `ReadDataURI`, `ReadUpload`). Decoders enforce input byte,
-  dimension, pixel, frame-count, and metadata limits before allocating pixel buffers. GIF retains
-  animation; animated WebP validates every frame and decodes to frame 0.
-- The engine uses pure-Go codecs (Go stdlib `image/jpeg`, `image/png`, `image/gif`;
-  `golang.org/x/image` for BMP and TIFF; `github.com/kolesa-team/go-webp/v2` for WebP) with no
-  GD/Imagick driver switching, native PHP driver handles, or PHP modifier/analyzer plugins. Images
-  stay in 8-bit sRGB/RGBA8 (`ColorspaceRGB`) with no CMYK conversion or bundled font renderer.
-- EXIF orientation is applied on decode by default. Encoders omit EXIF, XMP, and DPI metadata.
-  JPEG, PNG, and WebP retain ICC profiles when `Strip` is `false`.
-- `EncodeByMediaType`, `EncodeByExtension`, and `EncodeByPath` require an explicit supported value
-  and accept numeric quality only. `Save` requires an explicit destination path. AVIF, HEIC, and
-  JPEG 2000 return `image.ErrUnsupported`. Encoded bytes and GIF palette rounding can differ from
-  PHP.
+  dimension, pixel, frame-count, metadata, and codec work limits before raster decode.
+- GIF retains animation. Animated WebP preflight validates structure and frame dimensions across
+  the animation, and decoding uses frame 0's pixels. Use `FrameCount`, `FrameDelay`, and
+  `PickColors` to access frame information normally exposed by PHP's iterator.
+- The fixed pure-Go engine uses standard-library JPEG, PNG, and GIF codecs, `golang.org/x/image`
+  for BMP, TIFF, and WebP decoding, and `github.com/kolesa-team/go-webp/v2/encoder` for WebP
+  encoding. Use `ToNRGBA()` to access a pixel copy. GD and Imagick drivers, PHP modifier and
+  analyzer hooks, and text rendering are unavailable.
+- The engine uses straight-alpha RGBA8 (`ColorspaceRGB`) and passes through opaque ICC bytes
+  without colorspace conversion. JPEG, PNG, and WebP retain ICC when `Strip` is `false`.
+  EXIF orientation is applied on decode by default. Encoders omit EXIF and XMP.
+- `EncodeByMediaType`, `EncodeByExtension`, and `EncodeByPath` require an explicit supported
+  value and accept numeric quality only. `Save` requires a destination path. AVIF, HEIC, and
+  JPEG 2000 return `image.ErrUnsupported`. Encoded bytes and GIF palette rounding can differ
+  from PHP.
+- `ToTIFF` and `ToTIF` produce uncompressed RGBA8 TIFF with 72 DPI tags and a limit of 65,535
+  pixels per axis. The pinned PHP GD oracle rejects TIFF output. JPEG, PNG, GIF, WebP, and BMP
+  omit DPI metadata.
+- `Trim` uses RGBA channel tolerance across all frames and retains a source pixel on uniform
+  images. `DrawRectangle` paints exactly `[x, x+w) × [y, y+h)`, excluding the far edge PHP GD
+  includes. Drawing shapes and strokes can return `image.ErrLimitExceeded` before painting.
 - Oblique `Rotate` uses nearest-neighbor sampling on the full geometric bounding box. `Blur` is
   capped at 32 passes. `Place` alpha-composites partial opacity without an opaque intermediate
   layer. `ParseColor` accepts 3/4/6/8-digit hex strings and `transparent`.
 - `Image.String` reports dimensions, frame count, and source format. Encoders construct
-  `*EncodedImage` and expose its payload via `Bytes` and `String`; wrap `Bytes()` in
-  `bytes.NewReader` when an `io.Reader` is needed.
+  `*EncodedImage` and expose its payload via `Bytes` and `String`. Wrap `Bytes()` in
+  `bytes.NewReader` for an `io.Reader`. Use `Manager.ReadPath` to read a local file before
+  encoding it.
 
 ## Installation and configuration
 
@@ -96,7 +106,7 @@ Laravel for Go application and serve HTTP image responses. See the
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-50 tests · 60 PHP fixtures · 9 fuzz targets (counted by `kit readme`)
+59 tests · 60 PHP fixtures · 9 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

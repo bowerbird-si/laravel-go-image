@@ -33,12 +33,16 @@ This module uses pure-Go codecs with zero cgo dependencies:
 
 | Format | Codec library | Licence | Pre-decode validation |
 | --- | --- | --- | --- |
-| JPEG | Go stdlib `image/jpeg` | BSD-3-Clause | Walks markers, checks SOF dimensions and caps APP/COM metadata before decode. |
-| PNG | Go stdlib `image/png` | BSD-3-Clause | Requires valid 13-byte IHDR, checks chunk bounds/CRCs through IEND and caps inflated `iCCP` at 4 MiB. |
+| JPEG | Go stdlib `image/jpeg` | BSD-3-Clause | Checks frame dimensions and sampling, validates scan components, and caps APP/COM metadata, scans (64), and cumulative padded scan pixels. |
+| PNG | Go stdlib `image/png` | BSD-3-Clause | Checks chunk bounds through `IEND`, caps chunk count at 4,096, checks metadata CRCs, and caps inflated `iCCP` at 4 MiB. |
 | GIF | Go stdlib `image/gif` | BSD-3-Clause | Validates LSD, color tables, extensions, frame bounds and frame count; still-only mode stops at frame 1. |
-| WebP | `github.com/kolesa-team/go-webp/v2` | MIT | Validates RIFF length, chunk padding, cumulative metadata (4 MiB cap), canvas/frame/bitstream dimensions and decodes a sanitized still container. |
+| WebP | `golang.org/x/image/webp` (decode), `github.com/kolesa-team/go-webp/v2/encoder` (encode) | BSD-3-Clause / MIT | Validates RIFF length, chunk padding, cumulative metadata (4 MiB cap), canvas/frame/bitstream dimensions and decodes a sanitized still container. |
 | BMP | `golang.org/x/image/bmp` | BSD-3-Clause | Parses DIB header dimensions with widened signed arithmetic before decode. |
-| TIFF | `golang.org/x/image/tiff` | BSD-3-Clause | Validates byte order, IFD0 entry count (max 256), duplicate tags, external ranges and scalar dimensions before decode. |
+| TIFF | `golang.org/x/image/tiff` | BSD-3-Clause | Checks IFD0 and block references, caps block count (65,536), and bounds cumulative padded pixels and referenced compressed bytes, including aliased blocks. |
+
+PNG preflight verifies CRCs for `eXIf`, `iCCP`, `tEXt`, `zTXt`, and `iTXt`. Go's `image/png` verifies the remaining chunk CRCs during decoding.
+
+Untrusted WebP is decoded by `golang.org/x/image/webp`. Its VP8L decoder requires Huffman group indices below 2,600 for both VP8L images and VP8L-compressed `ALPH` chunks. Compact binary trees use eight bytes per node and bound scratch memory without flat-table doubling. The `go-webp/v2/encoder` processes trusted in-memory raster buffers only.
 
 See [Threat model](../design/threat-model.md) for full details and [Security policy](../SECURITY.md) for vulnerability reporting.
 
@@ -47,7 +51,7 @@ See [Threat model](../design/threat-model.md) for full details and [Security pol
 SVG files can carry active script and XML payloads. This package is strictly a raster engine:
 
 - `Manager.Read` checks leading bytes with `image.IsSVG` (handling UTF-8 BOM, `<?xml ...?>`, `<!-- ... -->`, `<svg ...>` and `<!DOCTYPE svg ...>`) and rejects SVG with `image.ErrSVG`.
-- `Manager.ReadDataURI` rejects `data:image/svg+xml` (case-insensitive) with `image.ErrSVG` before base64 decoding.
+- `Manager.ReadDataURI` rejects `data:image/svg+xml` (case-insensitive) with `image.ErrSVG` before base64 decoding. It looks for the header delimiter within the first 128 bytes.
 - Recognized AVIF, HEIC/HEIF and JPEG 2000 container signatures return `image.ErrUnsupported` without invoking a codec. All other unrecognized signatures return `image.ErrUnsupportedInput`.
 
 ## Local-only inputs and symlink checks
@@ -59,7 +63,7 @@ For uploaded temporary files, use `Manager.ReadFileNoFollow` (or `laravelimage.R
 ## Metadata: EXIF, XMP and ICC profiles
 
 - **EXIF and XMP:** Never emitted by any encoder, regardless of `Options.Strip`. When `AutoOrientation` is `true` (default), EXIF orientation is applied to pixels on read and discarded.
-- **ICC profiles:** Retained on JPEG, PNG and WebP output when `Options.Strip` is `false` (default), capped at 4 MiB. Set `Options.Strip = true` (or `IMAGE_STRIP=true`) to discard ICC profiles on untrusted uploads.
+- **ICC profiles:** Retained on JPEG, PNG and WebP output when `Options.Strip` is `false` (default), with a 4 MiB cap on the raw profile. JPEG APP2 framing and PNG iCCP compression overhead have bounded allowances. Set `Options.Strip = true` (or `IMAGE_STRIP=true`) to discard ICC profiles on untrusted uploads.
 
 ## Safe response headers
 

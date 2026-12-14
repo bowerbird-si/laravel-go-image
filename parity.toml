@@ -254,7 +254,7 @@ id = "options.strip"
 upstream = "Config::$strip default"
 status = "covered"
 core = true
-tests = ["testdata/conformance/cases/image.json#defaults"]
+tests = ["testdata/conformance/cases/image.json#defaults", "image_test.go::TestICCPreservation"]
 
 [[ability]]
 id = "options.metadata-strip"
@@ -682,7 +682,8 @@ tests = ["testdata/conformance/cases/image.json#crop", "testdata/conformance/cas
 [[ability]]
 id = "image.trim"
 upstream = "Image::trim"
-status = "covered"
+status = "diverged"
+reason = "Trims across all frames using RGBA channel tolerance and retains a 1x1 pixel on uniform images rather than returning a transparent 1x1 canvas or rejecting animations."
 core = false
 tests = ["extended_test.go::TestFiltersAndCanvas"]
 
@@ -710,7 +711,8 @@ tests = ["extended_test.go::TestDrawPrimitives"]
 [[ability]]
 id = "image.draw-rectangle"
 upstream = "Image::drawRectangle"
-status = "covered"
+status = "diverged"
+reason = "Paints an exact width-by-height half-open rectangle [x, x+w) x [y, y+h) and enforces a drawing work budget, whereas PHP GD includes x+w and y+h."
 core = false
 tests = ["extended_test.go::TestDrawPrimitives"]
 
@@ -846,14 +848,16 @@ tests = ["extended_test.go::TestEncodingAliases"]
 [[ability]]
 id = "image.to-tiff"
 upstream = "Image::toTiff"
-status = "covered"
+status = "diverged"
+reason = "Pure-Go engine encodes uncompressed RGBA8 TIFF up to 65535x65535 (with 72 DPI tags) via golang.org/x/image/tiff; the pinned PHP GD oracle throws NotSupportedException."
 core = false
 tests = ["extended_test.go::TestEncodingAliases"]
 
 [[ability]]
 id = "image.to-tif"
 upstream = "Image::toTif"
-status = "covered"
+status = "diverged"
+reason = "Pure-Go engine encodes uncompressed RGBA8 TIFF up to 65535x65535 (with 72 DPI tags) via golang.org/x/image/tiff; the pinned PHP GD oracle throws NotSupportedException."
 core = false
 tests = ["extended_test.go::TestEncodingAliases"]
 
@@ -944,7 +948,7 @@ id = "encoded.mimetype"
 upstream = "EncodedImage::mimetype"
 status = "covered"
 core = true
-tests = ["testdata/conformance/cases/image.json#encode-png"]
+tests = ["testdata/conformance/cases/image.json#encode-png", "extended_test.go::TestEncodingAliases"]
 
 [[ability]]
 id = "encoded.to-data-uri"

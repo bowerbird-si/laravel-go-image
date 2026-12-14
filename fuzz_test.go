@@ -259,7 +259,7 @@ func FuzzTransforms(f *testing.F) {
 			func() error { return img.Gamma(angle) }, func() error { return img.Pixelate(x) },
 			func() error { return img.ReduceColors(y) },
 		}
-		for _, operation := range operations {
+		apply := func(operation func() error) {
 			before := img.Clone()
 			if err := operation(); err != nil {
 				if !errors.Is(err, ErrInvalidGeometry) && !errors.Is(err, ErrLimitExceeded) {
@@ -274,11 +274,21 @@ func FuzzTransforms(f *testing.F) {
 			}
 			assertBounded(t, img, opts)
 		}
+		for _, operation := range operations {
+			apply(operation)
+		}
 		img.Flip().Flop().Greyscale().Invert().Brightness(x).Contrast(y).Colorize(x, y, w).Blur(int(byteAt(13) % 4)).Sharpen(h)
-		img.DrawRectangle(x, y, w, h, bg, ColorBlack, 2).DrawEllipse(x, y, h, w, ColorWhite, bg, 3)
-		img.DrawLine(x, y, h, w, bg, int(byteAt(14)%8)).DrawCircle(x, y, w, bg, ColorWhite, 1)
 		points := []Point{{x, y}, {w, h}, {h, y}, {x, w}}
-		img.DrawPolygon(points, bg, ColorWhite, 1).DrawBezier(points, bg, 2)
+		for _, operation := range []func() error{
+			func() error { return img.DrawRectangle(x, y, w, h, bg, ColorBlack, 2) },
+			func() error { return img.DrawEllipse(x, y, h, w, ColorWhite, bg, 3) },
+			func() error { return img.DrawLine(x, y, h, w, bg, int(byteAt(14)%8)) },
+			func() error { return img.DrawCircle(x, y, w, bg, ColorWhite, 1) },
+			func() error { return img.DrawPolygon(points, bg, ColorWhite, 1) },
+			func() error { return img.DrawBezier(points, bg, 2) },
+		} {
+			apply(operation)
+		}
 		img.Place(img, a, x, y, h).Trim(w)
 		assertBounded(t, img, opts)
 		formats := []Format{FormatPNG, FormatJPEG, FormatGIF, FormatWebP, FormatBMP, FormatTIFF}

@@ -8,6 +8,8 @@ import (
 	"io"
 )
 
+const maxPNGICCChunkBytes = metadataCap + 8192
+
 const iccJPEGSignature = "ICC_PROFILE\x00"
 const jpegICCChunkSize = 65533 - len(iccJPEGSignature) - 2
 
@@ -59,11 +61,11 @@ func (icc *jpegICC) assemble() []byte {
 }
 
 func injectJPEGICC(data, profile []byte) ([]byte, error) {
-	count := (len(profile) + jpegICCChunkSize - 1) / jpegICCChunkSize
-	overhead := count * (len(iccJPEGSignature) + 2 + 4)
-	if len(profile)+overhead-count*4 > metadataCap {
+	if len(profile) > metadataCap {
 		return nil, ErrLimitExceeded
 	}
+	count := (len(profile) + jpegICCChunkSize - 1) / jpegICCChunkSize
+	overhead := count * (len(iccJPEGSignature) + 2 + 4)
 	out := make([]byte, 0, len(data)+len(profile)+overhead)
 	out = append(out, data[:2]...)
 	for n := 1; len(profile) > 0; n++ {
@@ -99,12 +101,15 @@ func inflateICC(payload []byte) ([]byte, error) {
 }
 
 func injectPNGICC(data, profile []byte) ([]byte, error) {
+	if len(profile) > metadataCap {
+		return nil, ErrLimitExceeded
+	}
 	var payload bytes.Buffer
 	payload.WriteString("ICC Profile\x00\x00")
 	z := zlib.NewWriter(&payload)
 	_, _ = z.Write(profile)
 	_ = z.Close()
-	if payload.Len() > metadataCap {
+	if payload.Len() > maxPNGICCChunkBytes {
 		return nil, ErrLimitExceeded
 	}
 	out := make([]byte, 0, len(data)+payload.Len()+12)

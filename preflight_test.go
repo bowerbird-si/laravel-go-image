@@ -269,3 +269,144 @@ func TestTIFFOrientationAndICC(t *testing.T) {
 		t.Errorf("TIFF metadata round-trip: %v, %q", decoded, decoded.Profile())
 	}
 }
+
+func TestPNGChunkCount(t *testing.T) {
+	normal := fixtureSource(t, "checker", "png")
+	count := 1 // IHDR
+	for chunks := normal[33:]; len(chunks) != 0; count++ {
+		chunks = chunks[12+int(binary.BigEndian.Uint32(chunks)):]
+	}
+	data := bytes.Clone(normal[:33])
+	for range maxPNGChunks - count {
+		data = appendPNGChunk(data, "npAD", nil)
+	}
+	if _, err := Read(append(bytes.Clone(data), normal[33:]...)); err != nil {
+		t.Fatalf("at chunk limit: %v", err)
+	}
+	data = appendPNGChunk(data, "npAD", nil)
+	expectReadError(t, DefaultManager(), append(data, normal[33:]...), ErrLimitExceeded)
+}
+
+func TestJPEGScanLimits(t *testing.T) {
+	// A grayscale progressive frame with a zero DC coefficient and EOB AC symbol.
+	jpeg := func(w, h uint16, scans int) []byte {
+		data := []byte{0xff, 0xd8}
+		marker := func(id byte, payload []byte) {
+			data = append(data, 0xff, id)
+			data = binary.BigEndian.AppendUint16(data, uint16(len(payload)+2))
+			data = append(data, payload...)
+		}
+		frame := []byte{8}
+		frame = binary.BigEndian.AppendUint16(frame, h)
+		frame = binary.BigEndian.AppendUint16(frame, w)
+		marker(0xc2, append(frame, 1, 1, 0x11, 0))
+		for _, table := range []byte{0, 0x10} {
+			var huffman [18]byte
+			huffman[0], huffman[1] = table, 1
+			marker(0xc4, huffman[:])
+		}
+		for n := range scans {
+			first, last := byte(0), byte(0)
+			if n != 0 {
+				first, last = 1, 63
+			}
+			marker(0xda, []byte{1, 1, 0, first, last, 0})
+			data = append(data, 0x7f)
+		}
+		return append(data, 0xff, 0xd9)
+	}
+	img, err := Read(jpeg(1, 1, 2))
+	checkPixel(t, mustImage(t, img, err), 0, 0, ColorRGB(128, 128, 128))
+
+	opts := DefaultOptions()
+	opts.MaxPixels = 64 * 64
+	for _, tc := range []struct {
+		name  string
+		dim   uint16
+		scans int
+		want  error
+	}{
+		{"scan count at limit", 1, maxJPEGScans, nil},
+		{"scan count over limit", 1, maxJPEGScans + 1, ErrLimitExceeded},
+		{"scan work at limit", 64, 16, nil},
+		{"scan work over limit", 64, 17, ErrLimitExceeded},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := preflightJPEG(jpeg(tc.dim, tc.dim, tc.scans), opts); !errors.Is(err, tc.want) {
+				t.Fatalf("got %v, want %v", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestTIFFBlockLimits(t *testing.T) {
+	// Little-endian grayscale TIFF with configurable strip or tile references.
+	layout := func(tiled bool, blockH, count, blocks uint32, outside bool) []byte {
+		type field struct {
+			tag, typ uint16
+			value    uint32
+		}
+		fields := []field{{256, 3, 8}, {257, 3, 8}, {258, 3, 8}, {259, 3, 1}, {262, 3, 1}}
+		var offsetTag, countTag uint16
+		if tiled {
+			offsetTag, countTag = 324, 325
+			fields = append(fields, field{277, 3, 1}, field{322, 4, blockH}, field{323, 4, blockH},
+				field{offsetTag, 4, 8}, field{countTag, 3, count})
+		} else {
+			offsetTag, countTag = 273, 279
+			fields = append(fields, field{offsetTag, 4, 8}, field{277, 3, 1}, field{278, 4, blockH}, field{countTag, 3, count})
+		}
+		order := binary.LittleEndian
+		data := []byte("II\x2a\x00\x00\x00\x00\x00")
+		data = append(data, bytes.Repeat([]byte{80}, int(count))...)
+		if outside {
+			for n, f := range fields {
+				if f.tag == offsetTag {
+					fields[n].value = math.MaxUint32
+				}
+			}
+		}
+		var directory []byte
+		directory = order.AppendUint16(directory, uint16(len(fields)))
+		for _, f := range fields {
+			n := uint32(1)
+			v := f.value
+			if f.tag == offsetTag || f.tag == countTag {
+				n = blocks
+				if n > 2 {
+					v = uint32(len(data))
+					for range n {
+						if f.typ == 3 {
+							data = order.AppendUint16(data, uint16(f.value))
+						} else {
+							data = order.AppendUint32(data, f.value)
+						}
+					}
+				}
+			}
+			directory = order.AppendUint16(directory, f.tag)
+			directory = order.AppendUint16(directory, f.typ)
+			directory = order.AppendUint32(directory, n)
+			directory = order.AppendUint32(directory, v)
+		}
+		order.PutUint32(data[4:8], uint32(len(data)))
+		return append(data, append(directory, 0, 0, 0, 0)...)
+	}
+	for _, tiled := range []bool{false, true} {
+		img, err := Read(layout(tiled, 8, 64, 1, false))
+		checkPixel(t, mustImage(t, img, err), 7, 7, ColorRGB(80, 80, 80))
+	}
+	m := DefaultManager()
+	expectReadError(t, m, layout(false, 1, 1024, 8, false), ErrLimitExceeded)
+	expectReadError(t, m, layout(false, 8, 64, 1, true), ErrCodec)
+	opts := DefaultOptions()
+	opts.MaxPixels = 64
+	expectReadError(t, NewManager(opts), layout(true, 512, 64, 1, false), ErrLimitExceeded)
+
+	opts = DefaultOptions()
+	opts.MaxDimension = 70000
+	img, err := NewManager(opts).Create(65536, 1)
+	if _, err := mustImage(t, img, err).ToTIFF(); !errors.Is(err, ErrLimitExceeded) {
+		t.Fatalf("oversized TIFF encode: %v", err)
+	}
+}

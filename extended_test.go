@@ -167,7 +167,7 @@ func TestFiltersAndCanvas(t *testing.T) {
 		img := makeImage(t, 3, 3).Fill(ColorRGB(100, 100, 100))
 		img.DrawPixel(1, 1, ColorRGB(200, 200, 200)).Sharpen(100)
 		checkPixel(t, img, 1, 1, ColorWhite)
-		checkPixel(t, img, 1, 0, ColorRGB(88, 88, 88))
+		checkPixel(t, img, 1, 0, ColorBlack)
 	})
 	t.Run("pixelate", func(t *testing.T) {
 		img := makeImage(t, 3, 3).Fill(ColorBlack).DrawPixel(1, 1, ColorWhite)
@@ -221,26 +221,30 @@ func TestFiltersAndCanvas(t *testing.T) {
 func TestDrawPrimitives(t *testing.T) {
 	for _, tc := range []struct {
 		name string
-		draw func(*Image)
+		draw func(*Image) error
 		hit  Point
 		want Color
 	}{
-		{"pixel", func(i *Image) { i.DrawPixel(2, 4, ColorBlack) }, Point{2, 4}, ColorBlack},
-		{"line", func(i *Image) { i.DrawLine(-100, 4, 100, 4, ColorBlack, 1) }, Point{7, 4}, ColorBlack},
-		{"rectangle fill", func(i *Image) { i.DrawRectangle(1, 1, 5, 5, ColorWhite, ColorBlack, 1) }, Point{3, 3}, ColorWhite},
-		{"rectangle border", func(i *Image) { i.DrawRectangle(1, 1, 5, 5, ColorWhite, ColorBlack, 1) }, Point{5, 3}, ColorBlack},
-		{"ellipse", func(i *Image) { i.DrawEllipse(4, 4, 5, 3, ColorWhite, ColorBlack, 1) }, Point{4, 4}, ColorWhite},
-		{"circle", func(i *Image) { i.DrawCircle(4, 4, 3, ColorWhite, ColorBlack, 1) }, Point{7, 4}, ColorBlack},
-		{"polygon", func(i *Image) { i.DrawPolygon([]Point{{1, 1}, {6, 1}, {6, 6}, {1, 6}}, ColorWhite, ColorBlack, 1) }, Point{3, 3}, ColorWhite},
-		{"quadratic", func(i *Image) { i.DrawBezier([]Point{{1, 1}, {4, 5}, {7, 1}}, ColorBlack, 1) }, Point{4, 3}, ColorBlack},
-		{"cubic", func(i *Image) { i.DrawBezier([]Point{{1, 1}, {2, 5}, {6, 5}, {7, 1}}, ColorBlack, 1) }, Point{4, 4}, ColorBlack},
-		{"alpha", func(i *Image) { i.DrawLine(3, 1, 3, 6, ColorRGBA(90, 90, 90, 128), 1) }, Point{3, 3}, ColorRGBA(90, 90, 90, 128)},
+		{"pixel", func(i *Image) error { i.DrawPixel(2, 4, ColorBlack); return nil }, Point{2, 4}, ColorBlack},
+		{"line", func(i *Image) error { return i.DrawLine(-100, 4, 100, 4, ColorBlack, 1) }, Point{7, 4}, ColorBlack},
+		{"rectangle fill", func(i *Image) error { return i.DrawRectangle(1, 1, 5, 5, ColorWhite, ColorBlack, 1) }, Point{3, 3}, ColorWhite},
+		{"rectangle border", func(i *Image) error { return i.DrawRectangle(1, 1, 5, 5, ColorWhite, ColorBlack, 1) }, Point{5, 3}, ColorBlack},
+		{"ellipse", func(i *Image) error { return i.DrawEllipse(4, 4, 5, 3, ColorWhite, ColorBlack, 1) }, Point{4, 4}, ColorWhite},
+		{"circle", func(i *Image) error { return i.DrawCircle(4, 4, 3, ColorWhite, ColorBlack, 1) }, Point{7, 4}, ColorBlack},
+		{"polygon", func(i *Image) error {
+			return i.DrawPolygon([]Point{{1, 1}, {6, 1}, {6, 6}, {1, 6}}, ColorWhite, ColorBlack, 1)
+		}, Point{3, 3}, ColorWhite},
+		{"quadratic", func(i *Image) error { return i.DrawBezier([]Point{{1, 1}, {4, 5}, {7, 1}}, ColorBlack, 1) }, Point{4, 3}, ColorBlack},
+		{"cubic", func(i *Image) error { return i.DrawBezier([]Point{{1, 1}, {2, 5}, {6, 5}, {7, 1}}, ColorBlack, 1) }, Point{4, 4}, ColorBlack},
+		{"alpha", func(i *Image) error { return i.DrawLine(3, 1, 3, 6, ColorRGBA(90, 90, 90, 128), 1) }, Point{3, 3}, ColorRGBA(90, 90, 90, 128)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			frame := makeImage(t, 9, 9)
 			img, err := Animate([]FrameInput{{Image: frame}, {Image: frame}}, 0)
 			img = mustImage(t, img, err)
-			tc.draw(img)
+			if err := tc.draw(img); err != nil {
+				t.Fatal(err)
+			}
 			colors := img.PickColors(tc.hit.X, tc.hit.Y)
 			if len(colors) != 2 || colors[0] != tc.want || colors[1] != tc.want {
 				t.Errorf("got %v, want %v on each frame", colors, tc.want)
@@ -308,5 +312,77 @@ func TestEncodedSave(t *testing.T) {
 	}
 	if !bytes.Equal(data, encoded.Bytes()) {
 		t.Fatal("saved file differs from the encoded bytes")
+	}
+}
+
+func TestSingleFrameGIFRoundTrip(t *testing.T) {
+	black := makeImage(t, 2, 2).Fill(ColorBlack)
+	white := makeImage(t, 2, 2).Fill(ColorWhite)
+	anim, err := Animate([]FrameInput{{black, 0}, {white, 237 * time.Millisecond}}, 3)
+	anim = mustImage(t, anim, err)
+	if err := anim.SliceAnimation(1, 1); err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := anim.ToGIF()
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := Read(encoded.Bytes())
+	decoded = mustImage(t, decoded, err)
+	delay, ok := decoded.FrameDelay(0)
+	if decoded.FrameCount() != 1 || decoded.Loops() != -1 || !ok || delay != 230*time.Millisecond {
+		t.Fatalf("round trip: %d frames, %d loops, delay %v (%v)", decoded.FrameCount(), decoded.Loops(), delay, ok)
+	}
+	checkPixel(t, decoded, 0, 0, ColorWhite)
+}
+
+func TestDrawingLimitsAreAtomic(t *testing.T) {
+	polygon := make([]Point, maxDrawPoints+1)
+	box := []Point{{0, 0}, {3, 0}, {3, 3}, {0, 3}}
+	for _, tc := range []struct {
+		name             string
+		maxPixels        uint64
+		drawAt, drawOver func(*Image) error
+	}{
+		{
+			"polygon point count", DefaultOptions().MaxPixels,
+			func(i *Image) error { return i.DrawPolygon(polygon[:maxDrawPoints], ColorBlack, ColorTransparent, 0) },
+			func(i *Image) error { return i.DrawPolygon(polygon, ColorBlack, ColorTransparent, 0) },
+		},
+		{
+			// Four 16-pixel stroke boxes and 4*4 crossing checks consume 80 work.
+			"polygon outline work", 40,
+			func(i *Image) error { return i.DrawPolygon(box, ColorTransparent, ColorBlack, 20) },
+			func(i *Image) error {
+				return i.DrawPolygon(append([]Point{{0, 0}}, box...), ColorTransparent, ColorBlack, 20)
+			},
+		},
+		{
+			// Four 16-pixel segments consume 64 work. A fifth segment exceeds the budget.
+			"Bezier wide stroke work", 32,
+			func(i *Image) error { return i.DrawBezier([]Point{{0, 0}, {2, 0}, {4, 0}}, ColorBlack, 20) },
+			func(i *Image) error { return i.DrawBezier([]Point{{0, 0}, {2, 0}, {5, 0}}, ColorBlack, 20) },
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			opts := DefaultOptions()
+			opts.MaxPixels = tc.maxPixels
+			base := makeImage(t, 4, 4).Fill(ColorWhite)
+			other := makeImage(t, 4, 4).Fill(ColorRGB(100, 120, 140))
+			img, err := NewManager(opts).Animate([]FrameInput{{Image: base}, {Image: other}}, 0)
+			img = mustImage(t, img, err)
+			if err := tc.drawAt(img.Clone()); err != nil {
+				t.Fatalf("at limit: %v", err)
+			}
+			before := img.Clone()
+			if err := tc.drawOver(img); !errors.Is(err, ErrLimitExceeded) {
+				t.Fatalf("over limit: %v", err)
+			}
+			for n, frame := range img.frames {
+				if !bytes.Equal(frame.buf.Pix, before.frames[n].buf.Pix) {
+					t.Fatalf("frame %d mutated", n)
+				}
+			}
+		})
 	}
 }

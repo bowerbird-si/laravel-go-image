@@ -3,7 +3,9 @@ package image
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
 	"math"
+	"strings"
 	"testing"
 )
 
@@ -157,6 +159,46 @@ func TestWebPAnimatedFirstFrame(t *testing.T) {
 			decoded, _ := mustImage(t, d, err).PickColor(0, 0)
 			checkPixel(t, img, 2, 4, decoded)
 			checkPixel(t, img, 5, 7, decoded)
+		})
+	}
+}
+
+func TestWebPHuffmanGroupIndexLimit(t *testing.T) {
+	const limit = 2600
+	// A single meta-image pixel identifies the first disallowed group.
+	// No top-level Huffman tables or raster payload follow.
+	var meta uint64
+	var shift uint
+	put := func(value uint64, bits uint) {
+		meta |= value << shift
+		shift += bits
+	}
+	put(0, 1) // No transforms.
+	put(0, 1) // No top-level color cache.
+	put(1, 1) // Meta-image present.
+	put(0, 3) // 4x4 tiles (one meta-image pixel).
+	put(0, 1) // No meta-image color cache.
+	for _, symbol := range []uint64{limit & 255, limit >> 8, 0, 0, 0} {
+		put(1, 1) // Simple Huffman code.
+		put(0, 1) // One symbol.
+		if symbol < 2 {
+			put(0, 1)
+			put(symbol, 1)
+		} else {
+			put(1, 1)
+			put(symbol, 8)
+		}
+	}
+	body := binary.LittleEndian.AppendUint64(nil, meta)[:(shift+7)/8]
+	vp8l := appendWebPChunk(nil, "VP8L", append(bytes.Clone(testVP8L), body...))
+	alpha := appendWebPChunk(extendedWebP(16, 4, 4), "ALPH", append([]byte{1}, body...))
+	alpha = appendWebPChunk(alpha, "VP8 ", testVP8)
+	for name, chunks := range map[string][]byte{"VP8L": vp8l, "compressed ALPH": alpha} {
+		t.Run(name, func(t *testing.T) {
+			_, err := Read(webpRiff(chunks))
+			if !errors.Is(err, ErrCodec) || !strings.Contains(err.Error(), "too many Huffman trees") {
+				t.Fatalf("got %v, want Huffman group limit error", err)
+			}
 		})
 	}
 }

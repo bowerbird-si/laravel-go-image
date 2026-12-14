@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/kolesa-team/go-webp/v2/encoder"
-	"github.com/kolesa-team/go-webp/v2/webp"
 	"golang.org/x/image/bmp"
 	"golang.org/x/image/tiff"
 )
@@ -93,7 +92,12 @@ func (i *Image) Encode(format Format, quality int) (*EncodedImage, error) {
 		}
 		if err == nil {
 			opts.Exact = 1
-			err = webp.Encode(&out, src, opts)
+			var enc *encoder.Encoder
+			enc, err = encoder.NewEncoder(src, opts)
+			if err == nil {
+				defer enc.Release()
+				err = enc.Encode(&out)
+			}
 		}
 	case FormatBMP:
 		opaque := src
@@ -106,6 +110,9 @@ func (i *Image) Encode(format Format, quality int) (*EncodedImage, error) {
 		}
 		err = bmp.Encode(&out, opaque)
 	case FormatTIFF:
+		if i.Width() > 65535 || i.Height() > 65535 {
+			return nil, ErrLimitExceeded
+		}
 		err = tiff.Encode(&out, src, nil)
 	default:
 		if format.MediaType() == "" {

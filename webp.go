@@ -4,9 +4,10 @@ import (
 	"bytes"
 	"encoding/binary"
 	stdimage "image"
+	"image/color"
 	"image/draw"
 
-	"github.com/kolesa-team/go-webp/v2/webp"
+	"golang.org/x/image/webp"
 )
 
 type webpHeader struct {
@@ -224,24 +225,40 @@ func decodeWebP(info webpHeader) (*stdimage.NRGBA, error) {
 		chunks = appendWebPChunk(chunks, "ALPH", info.alpha)
 	}
 	chunks = appendWebPChunk(chunks, info.kind, info.stream)
-	dst := stdimage.NewNRGBA(stdimage.Rect(0, 0, info.frameW, info.frameH))
-	decoded, err := webp.DecodeInto(bytes.NewReader(webpRiff(chunks)), dst, nil)
+	decoded, err := webp.Decode(bytes.NewReader(webpRiff(chunks)))
 	if err != nil {
 		return nil, err
 	}
-	if decoded.Bounds() != dst.Bounds() {
+	bounds := decoded.Bounds()
+	if bounds.Dx() != info.frameW || bounds.Dy() != info.frameH {
 		return nil, malformed("WebP decoded dimensions differ from preflight")
 	}
+	var frame *stdimage.NRGBA
+	switch decoded := decoded.(type) {
+	case *stdimage.NYCbCrA:
+		// Read straight RGB and alpha separately to retain color at low alpha.
+		frame = raster(info.frameW, info.frameH, func(x, y int) Color {
+			x, y = x+bounds.Min.X, y+bounds.Min.Y
+			px := decoded.NYCbCrAAt(x, y)
+			r, g, b := color.YCbCrToRGB(px.Y, px.Cb, px.Cr)
+			return Color{r, g, b, px.A}
+		})
+	default:
+		frame = asNRGBA(decoded)
+	}
 	if info.x == 0 && info.y == 0 && info.w == info.frameW && info.h == info.frameH {
-		return decoded, nil
+		return frame, nil
 	}
 	canvas := stdimage.NewNRGBA(stdimage.Rect(0, 0, info.w, info.h))
-	rect := decoded.Bounds().Add(stdimage.Pt(info.x, info.y))
-	draw.Draw(canvas, rect, decoded, decoded.Bounds().Min, draw.Src)
+	rect := frame.Bounds().Add(stdimage.Pt(info.x, info.y))
+	draw.Draw(canvas, rect, frame, frame.Bounds().Min, draw.Src)
 	return canvas, nil
 }
 
 func injectWebPICC(data, profile []byte, w, h int) ([]byte, error) {
+	if len(profile) > metadataCap {
+		return nil, ErrLimitExceeded
+	}
 	if len(data) < 12 {
 		return nil, malformed("truncated encoded WebP")
 	}

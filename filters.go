@@ -93,20 +93,32 @@ func gaussian(f *stdimage.NRGBA, x, y int) [4]int {
 	return sum
 }
 
-// Sharpen adds a 3×3 unsharp mask, like PHP Image::sharpen, e.g. img.Sharpen(40).
+// Sharpen applies a 3×3 convolution, like PHP Image::sharpen, e.g. img.Sharpen(40).
 func (i *Image) Sharpen(amount int) *Image {
 	amount = clamp(amount, 0, 100)
 	if amount == 0 {
 		return i
 	}
+	minW := 0.0
+	if amount >= 10 {
+		minW = float64(amount) * -0.01
+	}
+	maxW := float64(amount) * -0.025
+	centerW := 1 - (4*minW + 4*maxW)
+	kernel := [3][3]float64{{minW, maxW, minW}, {maxW, centerW, maxW}, {minW, maxW, minW}}
 	return i.transform(func(f *stdimage.NRGBA) *stdimage.NRGBA {
-		return raster(f.Rect.Dx(), f.Rect.Dy(), func(x, y int) Color {
-			p := f.NRGBAAt(x, y)
-			sum := gaussian(f, x, y)
-			channel := func(c uint8, s int) uint8 {
-				return uint8(clamp(int(c)+amount*(16*int(c)-s)/1600, 0, 255))
+		w, h := f.Rect.Dx(), f.Rect.Dy()
+		return raster(w, h, func(x, y int) Color {
+			var r, g, b float64
+			for dy, row := range kernel {
+				for dx, weight := range row {
+					p := f.NRGBAAt(clamp(x+dx-1, 0, w-1), clamp(y+dy-1, 0, h-1))
+					r += weight * float64(p.R)
+					g += weight * float64(p.G)
+					b += weight * float64(p.B)
+				}
 			}
-			return Color{channel(p.R, sum[0]), channel(p.G, sum[1]), channel(p.B, sum[2]), p.A}
+			return Color{uint8(min(255, max(0, r))), uint8(min(255, max(0, g))), uint8(min(255, max(0, b))), f.NRGBAAt(x, y).A}
 		})
 	})
 }

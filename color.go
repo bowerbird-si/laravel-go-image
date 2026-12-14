@@ -66,18 +66,15 @@ func ParseColor(s string) (Color, error) {
 }
 
 func blendPixel(dst, src Color) Color {
-	if src.A == 0 {
-		return dst
+	sa, da := uint32(src.A), uint32(dst.A)
+	invSA := 255 - sa
+	outA255 := sa*255 + da*invSA
+	if outA255 == 0 {
+		return Color{}
 	}
-	if src.A == 255 {
-		return src
-	}
-	// Use the same single-precision normalized arithmetic and truncation as Rgba::blend.
-	sa, da := float32(src.A)/255, float32(dst.A)/255
-	a := da + sa - da*sa
 	channel := func(d, s uint8) uint8 {
-		df, sf := float32(d)/255*da, float32(s)/255*sa
-		return uint8(min(255, ((sf+df*(1-sa))/a)*255))
+		num := uint32(s)*sa*255 + uint32(d)*da*invSA
+		return uint8((num + outA255/2) / outA255)
 	}
-	return Color{channel(dst.R, src.R), channel(dst.G, src.G), channel(dst.B, src.B), uint8(min(255, a*255))}
+	return Color{channel(dst.R, src.R), channel(dst.G, src.G), channel(dst.B, src.B), uint8((outA255 + 127) / 255)}
 }
