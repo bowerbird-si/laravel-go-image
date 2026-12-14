@@ -64,10 +64,13 @@ See the [guide](https://github.com/bowerbird-si/laravel-go-image/blob/main/docs/
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-2 tests · 60 PHP fixtures (counted by `kit readme`)
+30 tests · 60 PHP fixtures · 9 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
+## Related packages
+
+- [`laravel-rust-image`](https://github.com/bowerbird-si/laravel-rust-image) ([docs](https://oss.bowerbird.si/image/)): the Rust version of this package.
 <!-- /kit:related -->
 
 ## Contributing

@@ -1,0 +1,32 @@
+# Threat model
+
+The core accepts raster uploads in application processes. Untrusted inputs include byte slices, streams, base64, data URIs and geometry parameters. Applications choose the resource limits and the local paths they expose.
+
+## Input and allocation boundaries
+
+The manager checks the input byte budget before format detection. Streams read at most one byte past that budget. Base64 checks its encoded length ahead of decoding and applies the same byte budget to the decoded result. Dispatch uses a fixed set of raster signatures. SVG, including common XML declarations, comments and doctypes, receives a dedicated error. AVIF, HEIC and JPEG 2000 signatures are recognized without invoking a codec.
+
+All enabled codecs are Go implementations. The manager validates their allocation-driving headers before invoking them.
+
+| Format | Preflight |
+| --- | --- |
+| JPEG | Walk markers and entropy boundaries. Check the frame dimensions and cap cumulative application and comment metadata. |
+| PNG | Require an initial, 13-byte IHDR and validate dimensions and chunk boundaries through IEND. Cap cumulative EXIF, ICC and text and limit inflated iCCP output to 4 MiB. |
+| GIF | Check the logical canvas, frame rectangles, color tables and sub-block boundaries. Bound animation by frame count and aggregate canvas pixels. Still-only mode stops after the first image block. |
+| WebP | Require an exact RIFF length and complete padded chunks. Check canvas, frame and embedded bitstream dimensions. Validate every animated frame and count full canvas pixels against the aggregate budget. Decode only the first frame from a synthesized still container. |
+| BMP | Read dimensions from the DIB header using widened signed arithmetic for top-down heights. Bound the canvas before invoking the decoder. |
+| TIFF | Check byte order and the first IFD offset and entry count, reject duplicate tags, bound external field ranges, and validate scalar width and height before decoding. |
+
+EXIF interpretation stops at the first directory. Only a valid scalar orientation is used. ICC profiles are bounded opaque bytes. JPEG ICC fragments require a consistent count and a complete set of uniquely indexed fragments. WebP caps cumulative ICC, EXIF and XMP data at the smaller of 4 MiB and the input length. Encoders omit EXIF and XMP. JPEG, PNG and WebP may retain ICC unless Strip is enabled.
+
+## Transforms and paths
+
+Geometry is checked across all frames before a transform mutates them. Two-pass area resampling caps intermediate storage at the smaller of the configured pixel limit and 128 MiB of four-channel float64 samples. Its sample-visit estimate is capped at four times the configured pixel budget across all frames. Blur uses at most 32 fixed-size passes. Drawing clips its iteration to the image or bounds curve sampling by its dimensions.
+
+On supported Unix systems, ReadFileNoFollow opens the final component with O_NOFOLLOW and O_NONBLOCK and checks the opened descriptor for a regular file. It accepts traversable parent components, including symlinks. The portable fallback checks the final component with Lstat before opening and has a check-to-open race. ReadPath follows normal OS path rules. Applications are responsible for path authorization and ancestor confinement.
+
+## Verification and residual risks
+
+Go fuzz targets exercise decoder dispatch including text wrappers, each raster preflight, EXIF parsing, and transform and re-encode paths under tight limits. Successful decodes must satisfy the configured dimension, pixel and frame invariants. Regression tests cover oversized headers, bounded inflation, metadata and animation handling, and rejected transforms leaving frames unchanged.
+
+The budgets constrain individual inputs and transform work. Codecs can hold scratch buffers, and operations can hold old and new buffers at the same time. Applications should budget concurrent requests separately and apply their own HTTP limits and timeouts. Mutable Image values require caller synchronization. Applications serving original uploads are responsible for their response headers and handling active content.
