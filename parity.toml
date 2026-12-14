@@ -1,0 +1,858 @@
+# The PHP parity contract for this port. Format: the kit's parity/README.md.
+# Validate with `scripts/kit parity validate`; the README's parity table is generated from it.
+schema = 1
+
+[upstream]
+package = "intervention/image-laravel"
+version = "4.1.1"
+commit = "8a8bd2c7bb4a9aa2b046ff066fd1cd44b1de0da2"     # the full commit SHA of that release
+license = "MIT"
+url = "https://github.com/Intervention/image-laravel"
+
+[fixtures]
+# The fixtures come from their owner, another port of the same package. `scripts/kit parity sync`
+# copies them into `path` and copies the owner's count here; the owner's ability ids are shared.
+count = 60
+source = "github.com/bowerbird-si/laravel-rust-image@c32d89940d08ab7d504300068589f4eb98ed10bd:conformance"
+path = "testdata/conformance"
+
+[parity]
+level = "partial"
+verified = 2026-12-14
+
+# The ability rows come from the owner: `scripts/kit parity sync` adds them as planned rows. Set each
+# row's status and tests for this port; the ids stay the owner's.
+
+[[ability]]
+id = "laravel.publish-config"
+upstream = "ServiceProvider::boot vendor:publish"
+status = "planned"
+core = true
+
+[[ability]]
+id = "laravel.legacy-config"
+upstream = "config/image.php fallback"
+status = "planned"
+core = true
+
+[[ability]]
+id = "laravel.driver"
+upstream = "intervention-image.driver / IMAGE_DRIVER"
+status = "planned"
+core = true
+
+[[ability]]
+id = "laravel.service-provider.boot"
+upstream = "ServiceProvider::boot Response::image registration"
+status = "planned"
+core = true
+
+[[ability]]
+id = "laravel.service-provider.register"
+upstream = "ServiceProvider::register singleton bindings"
+status = "planned"
+core = true
+
+[[ability]]
+id = "laravel.facade.binding"
+upstream = "Facades\\Image::BINDING intervention.image"
+status = "planned"
+core = true
+
+[[ability]]
+id = "laravel.config.auto-orientation"
+upstream = "intervention-image.options.autoOrientation"
+status = "planned"
+core = true
+
+[[ability]]
+id = "laravel.config.decode-animation"
+upstream = "intervention-image.options.decodeAnimation"
+status = "planned"
+core = true
+
+[[ability]]
+id = "laravel.config.background-color"
+upstream = "intervention-image.options.backgroundColor"
+status = "planned"
+core = true
+
+[[ability]]
+id = "laravel.config.strip"
+upstream = "intervention-image.options.strip"
+status = "planned"
+core = true
+
+[[ability]]
+id = "laravel.facade.create-image"
+upstream = "Facades\\Image::createImage"
+status = "planned"
+core = true
+
+[[ability]]
+id = "laravel.facade.decode"
+upstream = "Facades\\Image::decode"
+status = "planned"
+core = true
+
+[[ability]]
+id = "laravel.facade.decode-binary"
+upstream = "Facades\\Image::decodeBinary"
+status = "planned"
+core = true
+
+[[ability]]
+id = "laravel.facade.decode-path"
+upstream = "Facades\\Image::decodePath"
+status = "planned"
+core = true
+
+[[ability]]
+id = "laravel.facade.decode-stream"
+upstream = "Facades\\Image::decodeStream"
+status = "planned"
+core = true
+
+[[ability]]
+id = "laravel.facade.decode-base64"
+upstream = "Facades\\Image::decodeBase64"
+status = "planned"
+core = true
+
+[[ability]]
+id = "laravel.facade.decode-data-uri"
+upstream = "Facades\\Image::decodeDataUri"
+status = "planned"
+core = true
+
+[[ability]]
+id = "laravel.facade.decode-spl-file-info"
+upstream = "Facades\\Image::decodeSplFileInfo"
+status = "planned"
+core = true
+
+[[ability]]
+id = "laravel.response.new"
+upstream = "ImageResponseFactory::__construct"
+status = "planned"
+core = true
+
+[[ability]]
+id = "laravel.response.make"
+upstream = "ImageResponseFactory::make"
+status = "planned"
+core = true
+
+[[ability]]
+id = "laravel.response.response"
+upstream = "ImageResponseFactory::response"
+status = "planned"
+core = true
+
+[[ability]]
+id = "manager.new"
+upstream = "ImageManager::__construct"
+status = "planned"
+core = true
+
+[[ability]]
+id = "manager.with-driver"
+upstream = "ImageManager::withDriver"
+status = "planned"
+core = true
+
+[[ability]]
+id = "manager.gd"
+upstream = "ImageManager::gd"
+status = "planned"
+core = true
+
+[[ability]]
+id = "manager.imagick"
+upstream = "ImageManager::imagick"
+status = "planned"
+core = true
+
+[[ability]]
+id = "manager.create"
+upstream = "ImageManager::create"
+status = "planned"
+core = true
+
+[[ability]]
+id = "manager.read"
+upstream = "ImageManager::read"
+status = "planned"
+core = true
+
+[[ability]]
+id = "manager.animate"
+upstream = "ImageManager::animate"
+status = "planned"
+core = false
+
+[[ability]]
+id = "manager.driver"
+upstream = "ImageManager::driver"
+status = "planned"
+core = true
+
+[[ability]]
+id = "options.auto-orientation"
+upstream = "Config::$autoOrientation default"
+status = "planned"
+core = true
+
+[[ability]]
+id = "options.decode-animation"
+upstream = "Config::$decodeAnimation default"
+status = "planned"
+core = true
+
+[[ability]]
+id = "options.blending-color"
+upstream = "Config::$blendingColor default"
+status = "planned"
+core = true
+
+[[ability]]
+id = "options.strip"
+upstream = "Config::$strip default"
+status = "planned"
+core = true
+
+[[ability]]
+id = "options.metadata-strip"
+upstream = "Config::$strip metadata behavior"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.new"
+upstream = "Image::__construct"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.driver"
+upstream = "Image::driver"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.core"
+upstream = "Image::core"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.origin"
+upstream = "Image::origin"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.set-origin"
+upstream = "Image::setOrigin"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.count"
+upstream = "Image::count"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.get-iterator"
+upstream = "Image::getIterator"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.is-animated"
+upstream = "Image::isAnimated"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.remove-animation"
+upstream = "Image::removeAnimation"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.slice-animation"
+upstream = "Image::sliceAnimation"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.loops"
+upstream = "Image::loops"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.set-loops"
+upstream = "Image::setLoops"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.exif"
+upstream = "Image::exif"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.set-exif"
+upstream = "Image::setExif"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.modify"
+upstream = "Image::modify"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.analyze"
+upstream = "Image::analyze"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.encode"
+upstream = "Image::encode"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.save"
+upstream = "Image::save"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.width"
+upstream = "Image::width"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.height"
+upstream = "Image::height"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.size"
+upstream = "Image::size"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.colorspace"
+upstream = "Image::colorspace"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.set-colorspace"
+upstream = "Image::setColorspace"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.resolution"
+upstream = "Image::resolution"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.set-resolution"
+upstream = "Image::setResolution"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.pick-color"
+upstream = "Image::pickColor"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.pick-colors"
+upstream = "Image::pickColors"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.blending-color"
+upstream = "Image::blendingColor"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.set-blending-color"
+upstream = "Image::setBlendingColor"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.blend-transparency"
+upstream = "Image::blendTransparency"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.profile"
+upstream = "Image::profile"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.set-profile"
+upstream = "Image::setProfile"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.remove-profile"
+upstream = "Image::removeProfile"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.reduce-colors"
+upstream = "Image::reduceColors"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.sharpen"
+upstream = "Image::sharpen"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.invert"
+upstream = "Image::invert"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.pixelate"
+upstream = "Image::pixelate"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.greyscale"
+upstream = "Image::greyscale"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.brightness"
+upstream = "Image::brightness"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.contrast"
+upstream = "Image::contrast"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.gamma"
+upstream = "Image::gamma"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.colorize"
+upstream = "Image::colorize"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.flip"
+upstream = "Image::flip"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.flop"
+upstream = "Image::flop"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.blur"
+upstream = "Image::blur"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.rotate"
+upstream = "Image::rotate"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.orient"
+upstream = "Image::orient"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.text"
+upstream = "Image::text"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.resize"
+upstream = "Image::resize"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.resize-down"
+upstream = "Image::resizeDown"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.scale"
+upstream = "Image::scale"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.scale-down"
+upstream = "Image::scaleDown"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.cover"
+upstream = "Image::cover"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.cover-down"
+upstream = "Image::coverDown"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.resize-canvas"
+upstream = "Image::resizeCanvas"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.resize-canvas-relative"
+upstream = "Image::resizeCanvasRelative"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.pad"
+upstream = "Image::pad"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.contain"
+upstream = "Image::contain"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.crop"
+upstream = "Image::crop"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.trim"
+upstream = "Image::trim"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.place"
+upstream = "Image::place"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.fill"
+upstream = "Image::fill"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.draw-pixel"
+upstream = "Image::drawPixel"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.draw-rectangle"
+upstream = "Image::drawRectangle"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.draw-ellipse"
+upstream = "Image::drawEllipse"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.draw-circle"
+upstream = "Image::drawCircle"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.draw-polygon"
+upstream = "Image::drawPolygon"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.draw-line"
+upstream = "Image::drawLine"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.draw-bezier"
+upstream = "Image::drawBezier"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.encode-by-media-type"
+upstream = "Image::encodeByMediaType"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.encode-by-extension"
+upstream = "Image::encodeByExtension"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.encode-by-path"
+upstream = "Image::encodeByPath"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.to-jpeg"
+upstream = "Image::toJpeg"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.to-jpg"
+upstream = "Image::toJpg"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.to-jpeg2000"
+upstream = "Image::toJpeg2000"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.to-jp2"
+upstream = "Image::toJp2"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.to-png"
+upstream = "Image::toPng"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.to-gif"
+upstream = "Image::toGif"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.to-webp"
+upstream = "Image::toWebp"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.to-bitmap"
+upstream = "Image::toBitmap"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.to-bmp"
+upstream = "Image::toBmp"
+status = "planned"
+core = true
+
+[[ability]]
+id = "image.to-avif"
+upstream = "Image::toAvif"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.to-tiff"
+upstream = "Image::toTiff"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.to-tif"
+upstream = "Image::toTif"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.to-heic"
+upstream = "Image::toHeic"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.debug"
+upstream = "Image::__debugInfo"
+status = "planned"
+core = false
+
+[[ability]]
+id = "image.clone"
+upstream = "Image::__clone"
+status = "planned"
+core = false
+
+[[ability]]
+id = "behavior.rotate-oblique"
+upstream = "Image::rotate arbitrary-angle edges"
+status = "planned"
+core = true
+
+[[ability]]
+id = "behavior.blur-cap"
+upstream = "Image::blur large amounts"
+status = "planned"
+core = true
+
+[[ability]]
+id = "behavior.place-alpha"
+upstream = "Image::place partial opacity with two transparent images"
+status = "planned"
+core = true
+
+[[ability]]
+id = "behavior.color-formats"
+upstream = "Driver color input"
+status = "planned"
+core = true
+
+[[ability]]
+id = "behavior.decode-limits"
+upstream = "ImageManager::read size limits"
+status = "planned"
+core = true
+
+[[ability]]
+id = "behavior.animation-formats"
+upstream = "ImageManager::read animated formats"
+status = "planned"
+core = true
+
+[[ability]]
+id = "behavior.binary-output"
+upstream = "Image::encode codec byte output"
+status = "planned"
+core = true
+
+[[ability]]
+id = "encoded.media-type"
+upstream = "EncodedImage::mediaType"
+status = "planned"
+core = true
+
+[[ability]]
+id = "encoded.mimetype"
+upstream = "EncodedImage::mimetype"
+status = "planned"
+core = true
+
+[[ability]]
+id = "encoded.to-data-uri"
+upstream = "EncodedImage::toDataUri"
+status = "planned"
+core = true
+
+[[ability]]
+id = "encoded.to-string"
+upstream = "EncodedImage::toString"
+status = "planned"
+core = true
+
+[[ability]]
+id = "encoded.string-cast"
+upstream = "EncodedImage::__toString"
+status = "planned"
+core = true
+
+[[ability]]
+id = "encoded.size"
+upstream = "EncodedImage::size"
+status = "planned"
+core = true
+
+[[ability]]
+id = "encoded.new"
+upstream = "EncodedImage::__construct"
+status = "planned"
+core = false
+
+[[ability]]
+id = "encoded.debug"
+upstream = "EncodedImage::__debugInfo"
+status = "planned"
+core = false
+
+[[ability]]
+id = "encoded.to-file-pointer"
+upstream = "EncodedImage::toFilePointer"
+status = "planned"
+core = false
+
+[[ability]]
+id = "encoded.from-path"
+upstream = "EncodedImage::fromPath"
+status = "planned"
+core = false
+
+[[ability]]
+id = "encoded.save"
+upstream = "EncodedImage::save"
+status = "planned"
+core = false

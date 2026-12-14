@@ -1,0 +1,74 @@
+{
+  "cases": [
+    {
+      "id": "defaults",
+      "op": "defaults"
+    },
+    {
+      "id": "response-original",
+      "op": "response",
+      "args": [
+        "source",
+        null
+      ]
+    },
+    {
+      "id": "response-default",
+      "op": "response",
+      "args": [
+        "created",
+        null
+      ],
+      "tolerance": 4
+    },
+    {
+      "id": "response-explicit",
+      "op": "response",
+      "args": [
+        "created",
+        "webp"
+      ],
+      "tolerance": 8
+    },
+    {
+      "id": "decode-path",
+      "op": "response",
+      "args": [
+        "path",
+        null
+      ]
+    },
+    {
+      "id": "decode-stream",
+      "op": "response",
+      "args": [
+        "stream",
+        null
+      ]
+    },
+    {
+      "id": "decode-base64",
+      "op": "response",
+      "args": [
+        "base64",
+        null
+      ]
+    },
+    {
+      "id": "decode-data-uri",
+      "op": "response",
+      "args": [
+        "data-uri",
+        null
+      ]
+    },
+    {
+      "id": "decode-file-info",
+      "op": "response",
+      "args": [
+        "file-info",
+        null
+      ]
+    }
+  ]
+}

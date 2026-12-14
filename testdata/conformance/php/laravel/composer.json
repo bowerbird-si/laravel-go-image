@@ -1,0 +1,18 @@
+{
+    "name": "bowerbird-si/laravel-rust-image-conformance-laravel",
+    "description": "The PHP oracle for laravel-rust-image's conformance fixtures.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4",
+        "ext-gd": "*",
+        "intervention/image": "4.4.3",
+        "intervention/image-laravel": "4.1.1"
+    },
+    "config": {
+        "sort-packages": true,
+        "platform": {
+            "php": "8.4.27"
+        }
+    }
+}

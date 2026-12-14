@@ -1,0 +1,417 @@
+{
+  "cases": [
+    {
+      "id": "defaults",
+      "op": "defaults"
+    },
+    {
+      "id": "create",
+      "op": "create"
+    },
+    {
+      "id": "read-png",
+      "op": "read",
+      "input": "png",
+      "pattern": "checker",
+      "tolerance": 0
+    },
+    {
+      "id": "read-jpeg",
+      "op": "read",
+      "input": "jpeg",
+      "pattern": "flat",
+      "tolerance": 3
+    },
+    {
+      "id": "read-gif",
+      "op": "read",
+      "input": "gif",
+      "pattern": "checker",
+      "tolerance": 0
+    },
+    {
+      "id": "read-webp",
+      "op": "read",
+      "input": "webp",
+      "pattern": "checker",
+      "tolerance": 0
+    },
+    {
+      "id": "resize",
+      "op": "resize",
+      "args": [
+        12,
+        8
+      ]
+    },
+    {
+      "id": "resize-width-only",
+      "op": "resize",
+      "args": [
+        12,
+        null
+      ]
+    },
+    {
+      "id": "resize-down",
+      "op": "resizeDown",
+      "args": [
+        60,
+        8
+      ]
+    },
+    {
+      "id": "scale",
+      "op": "scale",
+      "args": [
+        12,
+        12
+      ]
+    },
+    {
+      "id": "scale-down",
+      "op": "scaleDown",
+      "args": [
+        40,
+        40
+      ]
+    },
+    {
+      "id": "scale-down-shrinks",
+      "op": "scaleDown",
+      "pattern": "textured",
+      "args": [
+        20,
+        20
+      ],
+      "tolerance": 1
+    },
+    {
+      "id": "cover",
+      "op": "cover",
+      "args": [
+        8,
+        8,
+        "left"
+      ]
+    },
+    {
+      "id": "cover-down",
+      "op": "coverDown",
+      "args": [
+        48,
+        48,
+        "right"
+      ]
+    },
+    {
+      "id": "crop",
+      "op": "crop",
+      "args": [
+        18,
+        12,
+        6,
+        4,
+        "ffffff",
+        "top-left"
+      ]
+    },
+    {
+      "id": "crop-outside",
+      "op": "crop",
+      "args": [
+        26,
+        18,
+        -2,
+        -2,
+        "203040",
+        "top-left"
+      ]
+    },
+    {
+      "id": "pad",
+      "op": "pad",
+      "args": [
+        32,
+        24,
+        "203040",
+        "center"
+      ]
+    },
+    {
+      "id": "contain",
+      "op": "contain",
+      "args": [
+        48,
+        40,
+        "203040",
+        "center"
+      ]
+    },
+    {
+      "id": "flip",
+      "op": "flip",
+      "pattern": "gradient"
+    },
+    {
+      "id": "flop",
+      "op": "flop",
+      "pattern": "gradient"
+    },
+    {
+      "id": "rotate",
+      "op": "rotate",
+      "args": [
+        90,
+        "ffffff"
+      ]
+    },
+    {
+      "id": "rotate-oblique",
+      "op": "rotate",
+      "pattern": "flat",
+      "args": [
+        27,
+        "ffffff"
+      ],
+      "rust_dimensions": [
+        29,
+        26
+      ]
+    },
+    {
+      "id": "greyscale",
+      "op": "greyscale",
+      "pattern": "gradient",
+      "tolerance": 1
+    },
+    {
+      "id": "invert",
+      "op": "invert",
+      "pattern": "gradient"
+    },
+    {
+      "id": "brightness",
+      "op": "brightness",
+      "pattern": "gradient",
+      "tolerance": 1,
+      "args": [
+        20
+      ]
+    },
+    {
+      "id": "contrast",
+      "op": "contrast",
+      "pattern": "gradient",
+      "tolerance": 1,
+      "args": [
+        20
+      ]
+    },
+    {
+      "id": "colorize",
+      "op": "colorize",
+      "pattern": "gradient",
+      "tolerance": 1,
+      "args": [
+        20,
+        -10,
+        5
+      ]
+    },
+    {
+      "id": "blur",
+      "op": "blur",
+      "pattern": "gradient",
+      "tolerance": 1,
+      "args": [
+        1
+      ]
+    },
+    {
+      "id": "fill",
+      "op": "fill",
+      "args": [
+        "c0a080"
+      ]
+    },
+    {
+      "id": "fill-region",
+      "op": "fill",
+      "args": [
+        "c0a080",
+        0,
+        0
+      ]
+    },
+    {
+      "id": "place",
+      "op": "place",
+      "args": [
+        "top-left",
+        0,
+        0,
+        100
+      ]
+    },
+    {
+      "id": "place-opacity",
+      "op": "place",
+      "tolerance": 1,
+      "args": [
+        "top-left",
+        0,
+        0,
+        50
+      ]
+    },
+    {
+      "id": "orient-auto",
+      "op": "read",
+      "input": "exif",
+      "pattern": "gradient",
+      "tolerance": 3
+    },
+    {
+      "id": "orient-disabled",
+      "op": "read",
+      "input": "exif",
+      "auto_orientation": false,
+      "pattern": "gradient",
+      "tolerance": 3
+    },
+    {
+      "id": "orient-manual",
+      "op": "orient",
+      "input": "exif",
+      "auto_orientation": false,
+      "pattern": "gradient",
+      "tolerance": 3
+    },
+    {
+      "id": "encode-jpeg-35",
+      "op": "encode",
+      "format": "jpeg",
+      "quality": 35,
+      "pattern": "textured",
+      "tolerance": 32
+    },
+    {
+      "id": "encode-jpeg-95",
+      "op": "encode",
+      "format": "jpeg",
+      "quality": 95,
+      "pattern": "textured",
+      "tolerance": 16
+    },
+    {
+      "id": "encode-jpeg-100",
+      "op": "encode",
+      "format": "jpeg",
+      "quality": 100,
+      "pattern": "textured",
+      "tolerance": 2
+    },
+    {
+      "id": "encode-webp-35",
+      "op": "encode",
+      "format": "webp",
+      "quality": 35,
+      "pattern": "textured",
+      "tolerance": 32
+    },
+    {
+      "id": "encode-webp-95",
+      "op": "encode",
+      "format": "webp",
+      "quality": 95,
+      "pattern": "textured",
+      "tolerance": 16
+    },
+    {
+      "id": "encode-webp-100",
+      "op": "encode",
+      "format": "webp",
+      "quality": 100,
+      "pattern": "textured",
+      "tolerance": 0
+    },
+    {
+      "id": "encode-png",
+      "op": "encode",
+      "format": "png",
+      "input": "png"
+    },
+    {
+      "id": "encode-gif",
+      "op": "encode",
+      "format": "gif",
+      "input": "png",
+      "tolerance": 6
+    },
+    {
+      "id": "encode-bmp",
+      "op": "encode",
+      "format": "bmp",
+      "input": "png",
+      "tolerance": 1
+    },
+    {
+      "id": "encode-auto",
+      "op": "encode",
+      "format": "auto",
+      "input": "gif",
+      "tolerance": 6
+    },
+    {
+      "id": "gif-animation",
+      "op": "read",
+      "input": "animated",
+      "format": "gif",
+      "tolerance": 6
+    },
+    {
+      "id": "gif-first-frame",
+      "op": "read",
+      "input": "animated",
+      "format": "gif",
+      "decode_animation": false,
+      "tolerance": 6
+    },
+    {
+      "id": "read-alpha",
+      "op": "read",
+      "pattern": "alpha",
+      "tolerance": 2
+    },
+    {
+      "id": "cover-odd",
+      "op": "cover",
+      "args": [
+        7,
+        11,
+        "center"
+      ],
+      "pattern": "gradient",
+      "tolerance": 2
+    },
+    {
+      "id": "rotate-alpha",
+      "op": "rotate",
+      "args": [
+        90,
+        "ffffff"
+      ],
+      "pattern": "alpha",
+      "tolerance": 2
+    },
+    {
+      "id": "encode-jpeg-blended",
+      "op": "encode",
+      "format": "jpeg",
+      "quality": 95,
+      "pattern": "alpha",
+      "tolerance": 8
+    }
+  ]
+}
