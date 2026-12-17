@@ -5,7 +5,7 @@ Install `laravel-go-image`, decode and transform an image in pure Go, and regist
 ## Prerequisites
 
 - Go 1.27 or newer (no C compiler or cgo required).
-- `go.laravel.com` v0.3.0 if you use the `laravelimage` adapter.
+- `go.laravel.com` v0.4.0 if you use the `laravelimage` adapter.
 
 ## Install
 

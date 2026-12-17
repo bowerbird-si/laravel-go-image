@@ -21,7 +21,7 @@ title = "Explicit SVG rejection and safe uploads"
 text = "Reject SVG inputs with `image.ErrSVG`, recognize AVIF/HEIC/JP2 without dispatching codecs, and read uploads with `O_NOFOLLOW` via `ReadUpload`."
 
 [[feature]]
-title = "Laravel for Go v0.3.0 integration"
+title = "Laravel for Go v0.4.0 integration"
 text = "Register `laravelimage.New` for per-application `IMAGE_*` configuration, context facade helpers and `X-Content-Type-Options: nosniff` HTTP responses."
 
 [[feature]]

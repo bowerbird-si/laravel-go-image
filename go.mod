@@ -6,7 +6,7 @@ toolchain go1.27.5
 
 require (
 	github.com/kolesa-team/go-webp/v2 v2.1.0
-	go.laravel.com v0.3.0
+	go.laravel.com v0.4.0
 	golang.org/x/image v0.49.0
 )
 
