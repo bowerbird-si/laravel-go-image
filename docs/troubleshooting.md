@@ -68,6 +68,6 @@ if errors.Is(err, image.ErrUnsupported) || errors.Is(err, image.ErrUnsupportedIn
 
 ## Building for `GOARCH=386`
 
-**Cause:** The root `image` package builds and passes all tests on 32-bit `GOARCH=386`, while `laravelimage` imports `go.laravel.com` v0.3.0 whose `pagination` package overflows 32-bit `int`.
+**Cause:** The root `image` package builds and passes all tests on 32-bit `GOARCH=386`, while `laravelimage` imports `go.laravel.com` v0.7.0 whose `pagination` package overflows 32-bit `int`.
 
 **Fix:** Import only `github.com/bowerbird-si/laravel-go-image` on 32-bit targets, or build `laravelimage` on 64-bit targets (`amd64`, `arm64`).

@@ -1,6 +1,6 @@
 # Laravel integration
 
-Register `laravelimage` in Laravel for Go v0.3.0 to configure a per-application image manager from environment variables or code and return HTTP image responses.
+Register `laravelimage` in Laravel for Go v0.7.0 to configure a per-application image manager from environment variables or code and return HTTP image responses.
 
 ## Registering the package
 
