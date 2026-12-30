@@ -6,6 +6,16 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-30
+
+### Changed
+
+- **Breaking:** The exported Version constant now reads "0.4.0".
+
+### Migration from 0.3
+
+Update any exact version check from `image.Version == "0.3.0"` to `image.Version == "0.4.0"`. Image operations use the same API.
+
 ### Fixed
 
 - Read strip-based TIFF images with zero RowsPerStrip or zero TileWidth as the Go TIFF codec does. The same block limits apply.
