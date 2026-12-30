@@ -6,6 +6,11 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+### Fixed
+
+- Read strip-based TIFF images with zero RowsPerStrip or zero TileWidth as the Go TIFF codec does. The same block limits apply.
+- Distinguish external codec dependencies from the PHP source notices.
+
 ## [0.3.0] - 2026-12-28
 
 Requires `go.laravel.com` v0.7.0 (was v0.4.0).

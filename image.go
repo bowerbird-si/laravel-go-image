@@ -11,7 +11,7 @@ import (
 )
 
 // Version is the version of this module.
-const Version = "0.3.0"
+const Version = "0.3.1"
 
 type frame struct {
 	buf   *stdimage.NRGBA

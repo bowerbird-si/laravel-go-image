@@ -2,6 +2,7 @@ package image
 
 import (
 	"bytes"
+	"encoding/base64"
 	"errors"
 	"image/color"
 	"math/rand/v2"
@@ -11,10 +12,21 @@ import (
 	"testing"
 )
 
-func TestVersion(t *testing.T) {
-	if Version == "" {
-		t.Fatal("Version is empty")
+func TestVersionMatchesRelease(t *testing.T) {
+	data, err := os.ReadFile("CHANGELOG.md")
+	if err != nil {
+		t.Fatal(err)
 	}
+	for line := range strings.SplitSeq(string(data), "\n") {
+		if !strings.HasPrefix(line, "## [") || !strings.Contains(line, "] - ") {
+			continue
+		}
+		if !strings.HasPrefix(line, "## ["+Version+"] - ") {
+			t.Fatalf("Version = %q, latest release is %s", Version, line)
+		}
+		return
+	}
+	t.Fatal("no dated release in CHANGELOG.md")
 }
 
 func TestColor(t *testing.T) {
@@ -346,10 +358,20 @@ func TestICCSizeBoundary(t *testing.T) {
 }
 
 func TestDataURIHeaderLimit(t *testing.T) {
+	data, err := os.ReadFile("testdata/conformance/fixtures/flat-png.bin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := func(offset int) string {
+		const prefix, suffix = "data:image/png;name=", ";base64"
+		return prefix + strings.Repeat("x", offset-len(prefix)-len(suffix)) + suffix + "," + base64.StdEncoding.EncodeToString(data)
+	}
 	for _, tc := range []struct {
 		uri  string
 		want error
 	}{
+		{at(127), nil},
+		{at(128), ErrLimitExceeded},
 		{"DATA:IMAGE/png;" + strings.Repeat("x", 1<<20), ErrLimitExceeded},
 		{"data:text/plain;" + strings.Repeat("x", 1<<20), ErrUnsupportedInput},
 		{"data:image/png;" + strings.Repeat("x", 12), ErrUnsupportedInput},

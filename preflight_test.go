@@ -392,6 +392,19 @@ func TestTIFFBlockLimits(t *testing.T) {
 		order.PutUint32(data[4:8], uint32(len(data)))
 		return append(data, append(directory, 0, 0, 0, 0)...)
 	}
+	for _, tag := range []uint16{278, 322, 323} {
+		data := layout(false, 0, 64, 1, false)
+		if tag != 278 {
+			// Append a zero tile dimension after the valid strip tags.
+			ifd := binary.LittleEndian.Uint32(data[4:8])
+			n := binary.LittleEndian.Uint16(data[ifd:])
+			binary.LittleEndian.PutUint16(data[ifd:], n+1)
+			data = binary.LittleEndian.AppendUint16(data[:len(data)-4], tag)
+			data = append(data, 4, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+		}
+		img, err := Read(data)
+		checkPixel(t, mustImage(t, img, err), 7, 7, ColorRGB(80, 80, 80))
+	}
 	for _, tiled := range []bool{false, true} {
 		img, err := Read(layout(tiled, 8, 64, 1, false))
 		checkPixel(t, mustImage(t, img, err), 7, 7, ColorRGB(80, 80, 80))

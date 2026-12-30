@@ -416,7 +416,6 @@ func preflightTIFF(data []byte, opts Options) (rasterHeader, error) {
 	}
 	var w, h uint32
 	var tileW, tileH, rows uint32
-	var tiled, hasRows bool
 	var stripOffsets, stripCounts, tileOffsets, tileCounts tiffUintField
 	prev := -1
 	budget := uint64(metadataCap)
@@ -451,6 +450,10 @@ func preflightTIFF(data []byte, opts Options) (rasterHeader, error) {
 			}
 			field = data[offset : offset+length]
 		}
+		// A malformed scalar must not be mistaken for a zero layout value.
+		if (tag == 278 || tag == 322 || tag == 323) && (count != 1 || (typ != 3 && typ != 4)) {
+			return info, malformed("invalid TIFF block dimension field")
+		}
 		switch tag {
 		case 256:
 			w = tiffScalar(order, entry)
@@ -469,17 +472,17 @@ func preflightTIFF(data []byte, opts Options) (rasterHeader, error) {
 		case 274:
 			info.orientation = orientationValue(tiffScalar(order, entry))
 		case 278:
-			rows, hasRows = tiffScalar(order, entry), true
+			rows = tiffScalar(order, entry)
 		case 279:
 			stripCounts = tiffUintField{typ, field}
 		case 322:
-			tileW, tiled = tiffScalar(order, entry), true
+			tileW = tiffScalar(order, entry)
 		case 323:
-			tileH, tiled = tiffScalar(order, entry), true
+			tileH = tiffScalar(order, entry)
 		case 324:
-			tileOffsets, tiled = tiffUintField{typ, field}, true
+			tileOffsets = tiffUintField{typ, field}
 		case 325:
-			tileCounts, tiled = tiffUintField{typ, field}, true
+			tileCounts = tiffUintField{typ, field}
 		case 34675:
 			if !opts.Strip {
 				info.profile = field
@@ -494,10 +497,11 @@ func preflightTIFF(data []byte, opts Options) (rasterHeader, error) {
 	}
 	blockW, blockH := uint64(w), uint64(h)
 	offsets, counts := stripOffsets, stripCounts
-	if tiled {
+	// Match x/image/tiff layout selection. Zero rows means one full-height strip.
+	if tileW != 0 {
 		blockW, blockH = uint64(tileW), uint64(tileH)
 		offsets, counts = tileOffsets, tileCounts
-	} else if hasRows {
+	} else if rows != 0 {
 		blockH = min(blockH, uint64(rows))
 	}
 	if blockW == 0 || blockH == 0 {
